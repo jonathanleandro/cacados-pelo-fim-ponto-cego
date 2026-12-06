@@ -9,4 +9,4 @@ História interativa em imagens. Jogue em:
 - **Imagens:** pasta `img/` (formato `.webp`)
 - **Visual e funcionamento:** `index.html`
 
-Controles: clique/toque ou `→` / espaço para avançar, `←` para voltar, `1`–`9` para escolher, `F` para tela cheia.
+Controles: clique (qualquer botão do mouse), roda do mouse para baixo ou qualquer tecla avançam; roda para cima, `←` ou `Backspace` voltam; `1`–`9` escolhem; `Esc` ou o botão **Menu** voltam ao menu.
