@@ -100,6 +100,10 @@ body:not(.ed-collapsed) #editor .ed-reopen { display: none; }
 #editor .card .cond { margin-top: 6px; }
 #editor .card .cond input { font-size: 12px; padding: 5px 8px; }
 #editor .card .note { font-size: 11px; color: var(--ed-muted); margin-top: 4px; }
+#editor label.inline-check {
+  display: flex; align-items: center; gap: 5px; margin: 0; white-space: nowrap; font-size: 12px; color: var(--ed-muted); cursor: pointer;
+}
+#editor .cond > .row > input { font-size: 13px; padding: 5px 8px; }
 #editor .add { width: 100%; border-style: dashed !important; color: var(--ed-muted); }
 
 /* Seletor do tipo de final da cena */

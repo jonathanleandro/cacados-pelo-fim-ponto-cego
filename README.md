@@ -44,6 +44,8 @@ cena_x: {
 ```
 
 - **`speaker`** — chave do objeto `CHARACTERS`. `""` é narração (itálico, sem etiqueta).
+- **`name`** — (opcional) outro nome na etiqueta só nesta fala, mantendo a cor do personagem.
+  No editor: campo **Nome** de cada fala; marque **só nesta fala** para não mudar o personagem inteiro.
 - **`text`** — a fala. Use `\n` para quebrar linha (no Chat ao vivo, cada linha é um comentário).
 - **`if`** — condição para a fala aparecer: `"pista"`, `"!pista"` (não tem), `"a|b"` (qualquer uma), `"a&b"` (as duas).
 - **`pos: "top"`** — mostra a caixa no alto da tela (na fala ou na cena inteira).

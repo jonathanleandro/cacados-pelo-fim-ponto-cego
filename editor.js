@@ -250,8 +250,9 @@
       "//",
       "//  Cada cena (uma imagem) tem:",
       "//    img:     nome do arquivo em /img (sem .webp)",
-      "//    lines:   lista de falas { speaker, text, if?, pos? }",
+      "//    lines:   lista de falas { speaker, text, name?, if?, pos? }",
       "//               speaker: chave de CHARACTERS (\"\" = narração)",
+      "//               name:    nome na etiqueta só nesta fala (opcional)",
       "//               if:      \"pista\", \"!pista\", \"a|b\" (qualquer uma), \"a&b\" (as duas)",
       "//               pos:     \"top\" para a caixa no alto da tela",
       "//    next:    próxima cena (depois da última fala)",
@@ -283,6 +284,7 @@
       out.push("    lines: [");
       for (const l of linesOf(s)) {
         const parts = [`speaker: ${q(l.speaker || "")}`];
+        if (l.name) parts.push(`name: ${q(l.name)}`);
         if (l.if) parts.push(`if: ${q(l.if)}`);
         if (l.pos) parts.push(`pos: ${q(l.pos)}`);
         parts.push(`text: ${q(l.text || "")}`);
@@ -457,7 +459,17 @@
     tabsEl.replaceChildren(...TABS.map(([id, label]) =>
       h("button", { class: tab === id ? "on" : "", onclick: () => { tab = id; renderPanel(); } }, label)));
   }
+  // Se o mouse está pressionado no painel (ex.: sair de um campo clicando num botão),
+  // redesenha só depois do clique, senão o botão some antes de receber o clique.
+  let pointerDown = false, pendingDraw = false;
+  panel.addEventListener("pointerdown", () => { pointerDown = true; }, true);
+  window.addEventListener("pointerup", () => {
+    pointerDown = false;
+    if (pendingDraw) setTimeout(() => { if (pendingDraw) renderPanel(); }, 0);
+  }, true);
   function renderPanel() {
+    if (pointerDown) { pendingDraw = true; return; }
+    pendingDraw = false;
     const scroll = body.scrollTop;
     renderTabs();
     const view = { cena: sceneView, personagens: charactersView, pistas: cluesView, geral: generalView, publicar: publishView }[tab];
@@ -473,10 +485,47 @@
       Object.entries(SCENES).map(([id, s]) => opt(id, `${id} · ${excerpt(linesOf(s)[0]?.text, 30)}`, value)));
   }
   function speakerSelect(line) {
-    return h("select", { class: "grow", value: line.speaker || "", onchange: (e) => { line.speaker = e.target.value; changed(true); } },
+    return h("select", { class: "grow", value: line.speaker || "", onchange: (e) => {
+      let k = e.target.value;
+      if (k === "__novo__") {
+        const name = prompt("Nome do novo personagem:");
+        if (!name?.trim()) return renderPanel();
+        k = uniqueKey(CHARACTERS, slug(name) || "personagem");
+        CHARACTERS[k] = { name: name.trim(), color: "#9fc3ff" };
+      }
+      line.speaker = k;
+      if (!k) delete line.name;
+      changed(true);
+    } },
       opt("", "Narração", line.speaker || ""),
       Object.entries(CHARACTERS).map(([k, c]) => opt(k, c.name || k, line.speaker)),
-      line.speaker && !CHARACTERS[line.speaker] ? opt(line.speaker, `⚠ ${line.speaker} (não existe)`, line.speaker) : null);
+      line.speaker && !CHARACTERS[line.speaker] ? opt(line.speaker, `⚠ ${line.speaker} (não existe)`, line.speaker) : null,
+      opt("__novo__", "+ Novo personagem…", line.speaker));
+  }
+  // Nome na etiqueta: muda o personagem em todas as falas, ou só nesta fala (line.name)
+  function speakerNameRow(line) {
+    const c = CHARACTERS[line.speaker];
+    if (!c) return null;
+    const own = line.name != null;
+    const uses = characterUses(line.speaker);
+    const input = h("input", { class: "grow", value: own ? line.name : (c.name || ""), placeholder: "Nome na etiqueta",
+      oninput: (e) => {
+        if (own) line.name = e.target.value;
+        else c.name = e.target.value;
+        changed();
+      },
+      onchange: () => { if (own && !line.name.trim()) delete line.name; renderPanel(); } });
+    return h("div", { class: "cond" },
+      h("div", { class: "row" },
+        h("span", { class: "muted", style: "white-space:nowrap" }, "Nome:"), input,
+        h("label", { class: "inline-check", title: "Marque para trocar o nome só nesta fala" },
+          h("input", { type: "checkbox", checked: own, onchange: (e) => {
+            if (e.target.checked) line.name = c.name || ""; else delete line.name;
+            changed(true);
+          } }), "só nesta fala")),
+      h("div", { class: "note" }, own
+        ? `Nesta fala aparece "${line.name || c.name}"; nas outras continua "${c.name}".`
+        : `Muda o nome de ${c.name || line.speaker} em todas as ${uses} falas dele.`));
   }
   function move(arr, i, d) { const j = i + d; if (j < 0 || j >= arr.length) return; [arr[i], arr[j]] = [arr[j], arr[i]]; }
 
@@ -503,6 +552,7 @@
       h("textarea", { value: l.text || "", rows: Math.max(2, Math.ceil((l.text || "").length / 52)), placeholder: "Texto da fala (Enter quebra a linha)",
         onfocus: () => { if (currentRawIndex() !== i) goTo(id, i); },
         oninput: (e) => { l.text = e.target.value; changed(); } }),
+      speakerNameRow(l),
       h("div", { class: "row cond" },
         h("input", { class: "grow", value: l.if || "", list: "ed-clue-list", placeholder: "Condição (opcional): pista, !pista, a|b, a&b",
           onchange: (e) => { const v = e.target.value.trim(); if (v) l.if = v; else delete l.if; changed(true); } })),

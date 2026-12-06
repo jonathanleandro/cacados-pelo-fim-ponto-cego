@@ -304,7 +304,8 @@
       box.classList.remove("glitch");
       if (who?.style === "glitch") { void box.offsetWidth; box.classList.add("glitch"); }
       box.style.borderLeftColor = who ? who.color : "";
-      $("speaker").textContent = who ? who.name : "";
+      // "name" na fala troca o nome da etiqueta só naquela fala
+      $("speaker").textContent = who ? (L.name || who.name) : "";
       $("speaker").style.background = who ? who.color : "";
 
       // As escolhas só aparecem depois da última fala visível
