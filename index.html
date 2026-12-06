@@ -17,6 +17,7 @@
       --muted: #9a9790;
       --accent: #e2412b;
       --accent-2: #3aa0ff;
+      --gold: #f0a12b;
       --panel: rgba(7, 8, 10, .78);
     }
     * { box-sizing: border-box; margin: 0; }
@@ -41,16 +42,26 @@
 
     /* ---------- Caixa de texto ---------- */
     #box {
-      position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%);
-      width: min(900px, calc(100% - 32px));
-      background: var(--panel); backdrop-filter: blur(6px);
-      border-left: 3px solid var(--accent);
-      padding: 18px 22px; font-size: clamp(15px, 2.2vw, 19px); line-height: 1.5;
+      position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%);
+      width: min(960px, calc(100% - 32px)); min-height: 110px;
+      background: linear-gradient(to bottom, rgba(10,11,12,.86), rgba(10,11,12,.94));
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(240,161,43,.35); border-left: 4px solid var(--gold);
+      border-radius: 4px; box-shadow: 0 10px 40px rgba(0,0,0,.5);
+      padding: 22px 26px 26px; font-size: clamp(15px, 2.1vw, 20px); line-height: 1.55;
       transition: opacity .3s;
     }
+    #box.top { bottom: auto; top: 64px; }
     #box.hidden { opacity: 0; pointer-events: none; }
+    #speaker {
+      position: absolute; top: 0; left: 18px; transform: translateY(-55%);
+      background: var(--gold); color: #111; padding: 4px 14px; border-radius: 2px;
+      font-family: "Bebas Neue", Impact, sans-serif; font-size: clamp(16px, 2vw, 21px); letter-spacing: .08em;
+    }
+    #speaker:empty { display: none; }
+    #text { white-space: pre-line; text-wrap: pretty; }
     #choices { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
-    #choices:empty { display: none; }
+    #choices:empty, #choices[hidden] { display: none; }
     .choice {
       flex: 1 1 200px; padding: 12px 16px; text-align: left;
       background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.18);
@@ -61,7 +72,7 @@
       outline: none;
     }
     .hint {
-      position: absolute; right: 24px; bottom: 6px; font-size: 12px; color: var(--muted);
+      position: absolute; right: 16px; bottom: 6px; font-size: 12px; color: var(--muted);
       animation: blink 1.6s infinite;
     }
     @keyframes blink { 50% { opacity: .2; } }
@@ -124,7 +135,7 @@
     #menuBtn:hover { background: rgba(226,65,43,.6); }
 
     @media (max-width: 600px) {
-      #box { bottom: 12px; padding: 14px 16px; }
+      #box { bottom: 12px; padding: 18px 16px 22px; min-height: 90px; }
       .screen .btn { padding: 12px 28px; }
       .screen .btn + .btn { margin: 12px 0 0; }
     }
@@ -138,6 +149,7 @@
     <img class="layer" id="imgA" alt="">
     <img class="layer" id="imgB" alt="">
     <div id="box" class="hidden">
+      <span id="speaker"></span>
       <p id="text"></p>
       <div id="choices"></div>
       <span class="hint" id="hint">clique ou role para continuar ▸</span>
@@ -170,7 +182,7 @@
     </div>
   </section>
 
-  <script src="story.js?v=3"></script>
+  <script src="story.js?v=4"></script>
   <script>
     const $ = (id) => document.getElementById(id);
     const SAVE_KEY = "ponto-cego-save-v2";
@@ -216,8 +228,10 @@
         $("bg").src = src(s.img); $("bg").classList.add("on");
       }
 
-      $("text").textContent = s.text || "";
-      const ch = $("choices"); ch.innerHTML = "";
+      $("box").classList.toggle("top", s.pos === "top");
+      $("speaker").textContent = s.speaker || "";
+      typeText(s.text || "");
+      const ch = $("choices"); ch.innerHTML = ""; ch.hidden = true;
       (s.choices || []).forEach((c, i) => {
         const b = document.createElement("button");
         b.className = "choice"; b.textContent = `${i + 1}. ${c.label}`;
@@ -226,7 +240,7 @@
       });
       const hasContent = s.text || s.choices;
       $("box").classList.toggle("hidden", !hasContent);
-      $("hint").hidden = !!s.choices;
+      $("hint").hidden = true;
 
       $("progress").style.width = ((depth[id] ?? maxDepth) + 1) / (maxDepth + 1) * 100 + "%";
 
@@ -234,8 +248,31 @@
       preload(id);
     }
 
+    // Efeito de texto sendo digitado; ao terminar mostra as escolhas ou a dica
+    let typing = null;
+    function typeText(full) {
+      clearInterval(typing);
+      typeText.full = full;
+      const el = $("text"); let i = 0;
+      el.textContent = "";
+      if (!full) return finishTyping();
+      typing = setInterval(() => {
+        i += 1; el.textContent = full.slice(0, i);
+        if (i >= full.length) finishTyping();
+      }, 22);
+    }
+    function finishTyping() {
+      clearInterval(typing); typing = null;
+      if (typeText.full) $("text").textContent = typeText.full;
+      typeText.full = "";
+      const s = SCENES[current];
+      $("choices").hidden = !s.choices;
+      $("hint").hidden = !!s.choices;
+    }
+
     function advance() {
       if (!$("title").classList.contains("hidden") || !$("end").classList.contains("hidden")) return;
+      if (typing) return finishTyping();
       const s = SCENES[current];
       if (s.choices) return;
       if (s.end) { $("end").classList.remove("hidden"); store.clear(); return; }
