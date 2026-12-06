@@ -391,6 +391,20 @@
     insertAfter(SCENES, id, nid, scene);
     changed(); goTo(nid, 0);
   }
+  // Divide a cena na fala `i`: dela em diante as falas vão para uma cena nova (outra imagem),
+  // que herda o final da cena original (próxima cena, escolhas ou fim)
+  function splitScene(id, i) {
+    const s = SCENES[id], lines = linesOf(s);
+    if (i <= 0 || i >= lines.length) return;
+    const nid = uniqueKey(SCENES, `${id}_b`);
+    const scene = { img: s.img, lines: lines.splice(i) };
+    for (const k of ["next", "choices", "end", "endTitle"]) if (k in s) { scene[k] = s[k]; delete s[k]; }
+    s.next = nid;
+    insertAfter(SCENES, id, nid, scene);
+    changed();
+    goTo(nid, 0);
+    setStatus(`Cena dividida: as falas a partir daqui estão em "${nid}". Escolha a imagem dela.`, "ok");
+  }
   function duplicateScene(id) {
     const nid = uniqueKey(SCENES, `${id}_copia`);
     insertAfter(SCENES, id, nid, structuredClone(SCENES[id]));
@@ -543,11 +557,14 @@
         h("span", { class: "num" }, String(i + 1)),
         speakerSelect(l),
         h("select", { style: "width:92px", value: l.pos || "", title: "Posição da caixa", onchange: (e) => { if (e.target.value) l.pos = e.target.value; else delete l.pos; changed(); } },
-          opt("", "Embaixo", l.pos || ""), opt("top", "No alto", l.pos || "")),
+          opt("", "Embaixo", l.pos || ""), opt("top", "No alto", l.pos || ""))),
+      h("div", { class: "row line-tools" },
         h("button", { class: "icon", title: "Ver esta fala no jogo", onclick: () => goTo(id, i) }, "▶"),
         h("button", { class: "icon", title: "Subir", disabled: i === 0, onclick: () => { move(lines, i, -1); changed(true); } }, "↑"),
         h("button", { class: "icon", title: "Descer", disabled: i === lines.length - 1, onclick: () => { move(lines, i, 1); changed(true); } }, "↓"),
         h("button", { class: "icon", title: "Duplicar fala", onclick: () => { lines.splice(i + 1, 0, structuredClone(l)); changed(true); } }, "⧉"),
+        h("button", { title: "Nova cena a partir desta fala: as falas daqui em diante vão para outra imagem", disabled: i === 0, onclick: () => splitScene(id, i) }, "✂ Nova imagem daqui"),
+        h("span", { class: "grow" }),
         h("button", { class: "icon danger", title: "Excluir fala", disabled: lines.length === 1, onclick: () => { lines.splice(i, 1); changed(true); } }, "✕")),
       h("textarea", { value: l.text || "", rows: Math.max(2, Math.ceil((l.text || "").length / 52)), placeholder: "Texto da fala (Enter quebra a linha)",
         onfocus: () => { if (currentRawIndex() !== i) goTo(id, i); },
