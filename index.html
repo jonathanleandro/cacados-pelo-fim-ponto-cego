@@ -166,14 +166,14 @@
       <h2 id="eSub"></h2>
       <button class="btn" id="restartBtn">Jogar de novo</button>
       <button class="btn" id="endMenuBtn">Menu</button>
-      <small>Suas escolhas mudam o desfecho. Tente outro caminho.</small>
+      <small>Jogue de novo e experimente outras escolhas.</small>
     </div>
   </section>
 
-  <script src="story.js?v=2"></script>
+  <script src="story.js?v=3"></script>
   <script>
     const $ = (id) => document.getElementById(id);
-    const SAVE_KEY = "ponto-cego-save";
+    const SAVE_KEY = "ponto-cego-save-v2";
     const imgs = [$("imgA"), $("imgB")];
     let front = 0, current = null, trail = [];
 
@@ -184,11 +184,15 @@
       clear() { try { localStorage.removeItem(SAVE_KEY); } catch {} },
     };
 
-    // Ordem "principal" para a barra de progresso
-    const mainPath = [];
-    for (let id = START, seen = new Set(); id && !seen.has(id); id = SCENES[id].next) {
-      seen.add(id); mainPath.push(id);
+    // Distância de cada cena até o início, para a barra de progresso
+    const depth = { [START]: 0 };
+    for (const queue = [START]; queue.length;) {
+      const id = queue.shift(), s = SCENES[id];
+      for (const t of s.choices ? s.choices.map(c => c.to) : [s.next]) {
+        if (t && !(t in depth)) { depth[t] = depth[id] + 1; queue.push(t); }
+      }
     }
+    const maxDepth = Math.max(...Object.values(depth));
 
     function preload(id) {
       const s = SCENES[id]; if (!s) return;
@@ -224,8 +228,7 @@
       $("box").classList.toggle("hidden", !hasContent);
       $("hint").hidden = !!s.choices;
 
-      const idx = mainPath.indexOf(id);
-      $("progress").style.width = (idx >= 0 ? (idx + 1) / mainPath.length : 1) * 100 + "%";
+      $("progress").style.width = ((depth[id] ?? maxDepth) + 1) / (maxDepth + 1) * 100 + "%";
 
       store.set({ current, trail });
       preload(id);
