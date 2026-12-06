@@ -1,19 +1,16 @@
 // =====================================================================
-//  ROTEIRO — Caçados Pelo Fim · Ponto Cego · Capítulo 1
+//  ROTEIRO — Caçados Pelo Fim · Ponto Cego
+//  Gerado pelo editor do site (abra o site com ?editar para alterar).
 //
 //  Cada cena (uma imagem) tem:
 //    img:     nome do arquivo em /img (sem .webp)
-//    lines:   lista de falas exibidas uma por vez sobre a mesma imagem
-//             { speaker, text, if?, pos? }
+//    lines:   lista de falas { speaker, text, name?, if?, pos? }
 //               speaker: chave de CHARACTERS ("" = narração)
-//               if:      "pista" (só aparece se a pista foi obtida)
-//                        "!pista" (só aparece se NÃO foi obtida)
-//                        "a|b" (aparece se tiver qualquer uma)
-//                        "a&b" (aparece só se tiver as duas)
+//               name:    nome na etiqueta só nesta fala (opcional)
+//               if:      "pista", "!pista", "a|b" (qualquer uma), "a&b" (as duas)
 //               pos:     "top" para a caixa no alto da tela
 //    next:    próxima cena (depois da última fala)
-//    choices: [{ label, to, set? }] — aparece depois da última fala
-//             set: lista de pistas que a escolha liga
+//    choices: [{ label, to, set? }] — set: pistas que a escolha liga
 //    end:     true → tela de fim; endTitle: texto da tela de fim
 // =====================================================================
 
@@ -23,121 +20,129 @@ const START = "cena_1";
 
 // Nome exibido na etiqueta e cor da etiqueta de cada personagem
 const CHARACTERS = {
-  roberto:   { name: "Roberto",     color: "#f0a12b" },
-  juan:      { name: "Juan",        color: "#3aa0ff" },
-  chat:      { name: "Chat ao vivo", color: "#b06cff", style: "chat" },
-  elias:     { name: "Seu Elias",   color: "#c9c4b8" },
-  marta:     { name: "Dona Marta",  color: "#ff6b5a" },
-  homem:     { name: "Homem ao lado", color: "#8d8a83" },
-  bruno:     { name: "Bruno",       color: "#5fd0b0" },
-  vendedor:  { name: "Vendedor",    color: "#8d8a83" },
-  estudante: { name: "Estudante",   color: "#9fc3ff" },
-  redeneo:   { name: "Rede Neo",    color: "#e2412b" },
-  eco:       { name: "Eco",         color: "#e2412b", style: "glitch" },
+  roberto: { name: "Roberto", color: "#f0a12b" },
+  juan: { name: "Juan", color: "#3aa0ff" },
+  chat: { name: "Chat ao vivo", color: "#b06cff", style: "chat" },
+  elias: { name: "Seu Elias", color: "#c9c4b8" },
+  marta: { name: "Dona Marta", color: "#ff6b5a" },
+  homem: { name: "Homem ao lado", color: "#8d8a83" },
+  bruno: { name: "Bruno", color: "#5fd0b0" },
+  vendedor: { name: "Vendedor", color: "#8d8a83" },
+  estudante: { name: "Estudante", color: "#9fc3ff" },
+  redeneo: { name: "Rede Neo", color: "#e2412b" },
+  eco: { name: "Eco", color: "#e2412b", style: "glitch" },
+  personagem: { name: "???", color: "#9fc3ff" },
+  velho: { name: "Velho", color: "#9fc3ff" },
 };
 
 // Pistas que as escolhas podem ligar (usadas em "if" e em "set")
 const CLUES = {
-  muralha:        "Seu Elias: a muralha foi feita para impedir a saída",
-  ponto_cego:     "Um trecho da praça que nenhuma câmera enxerga",
-  desaparecidos:  "Dona Marta: pessoas somem toda semana",
-  eco:            "Bruno: o hacker se chama Eco",
-  espaco:         "O estudante e o professor que não voltou",
-  transmissao:    "Alguém infiltrado na transmissão oficial",
-  continuou:      "A live não foi encerrada",
+  muralha: "Seu Elias: a muralha foi feita para impedir a saída",
+  ponto_cego: "Um trecho da praça que nenhuma câmera enxerga",
+  desaparecidos: "Dona Marta: pessoas somem toda semana",
+  eco: "Bruno: o hacker se chama Eco",
+  espaco: "O estudante e o professor que não voltou",
+  transmissao: "Alguém infiltrado na transmissão oficial",
+  continuou: "A live não foi encerrada",
 };
 
 const SCENES = {
-  // ======================== ABERTURA ========================
   cena_1: {
     img: "cena_1",
     lines: [
-      { speaker: "", text: "Neo-América. A cidade erguida sobre o que sobrou das guerras." },
-      { speaker: "", text: "Ao fundo, a muralha corta o horizonte até onde a vista alcança. Em volta, anúncios holográficos pintam as avenidas de vermelho e azul." },
+      { speaker: "", text: "Neo-América. Uma das últimas 3 cidades restantes erguida sobre o que sobrou da última guerra." },
+      { speaker: "", text: "Ao fundo, a muralha corta o horizonte até onde a vista alcança. Em volta, anúncios holográficos pintam as avenidas com cores vibrantes." },
     ],
     next: "cena_0",
   },
+
   cena_0: {
     img: "cena",
     lines: [
-      { speaker: "roberto", text: "Já estamos ao vivo?" },
-      { speaker: "", text: "Roberto ajusta o casaco. À frente dele, uma esfera de gravação flutua, esperando o sinal." },
+      { speaker: "personagem", text: "Juan, já estamos ao vivo?" },
+      { speaker: "", text: "O rapaz ajusta o casaco enquanto encara o amigo." },
       { speaker: "juan", text: "Em três… dois…" },
     ],
     next: "cena_2",
   },
+
   cena_2: {
     img: "cena_2",
     lines: [
-      { speaker: "", text: "Luzes percorrem a superfície da esfera. Um sinal sonoro confirma a transmissão." },
+      { speaker: "", text: "Após um sinal sonoro uma luz azul pulsa em sua frente. Em seguida, uma transmissão se inicia." },
       { speaker: "roberto", text: "Boa tarde, Neo-América! Aqui é o Roberto, e vocês estão no Ponto Cego!" },
-      { speaker: "roberto", text: "Hoje a pauta é a que vocês pediram a semana inteira: os vazamentos, a muralha e o tal hacker que ninguém consegue rastrear." },
+      { speaker: "roberto", text: "Hoje a pauta é a que vocês pediram a semana inteira: a muralha, os vazamentos do hacker e o que se espera do futuro." },
       { speaker: "chat", text: "@lia_neon: FINALMENTE\n@zero.b: cuidado com o que vcs falam aí kkkk\n@marcos77: cadê o Juan??" },
     ],
     next: "cena_3",
   },
+
   cena_3: {
     img: "cena_3",
     lines: [
       { speaker: "roberto", text: "Calma, gente, ele tá aqui. Diz oi, Juan." },
       { speaker: "juan", text: "Oi." },
-      { speaker: "", text: "O visor de Juan pulsa em azul. Ele não enxerga como os outros: vê a cidade através de cada câmera, drone e sensor conectado a ela." },
-      { speaker: "roberto", text: "Esse é o máximo de palavras que vocês vão tirar dele hoje. Aproveitem." },
+      { speaker: "", text: "O visor de Juan grava Roberto. " },
+      { speaker: "roberto", text: "Para aqueles que não sabem, Juan é cego, mas não nasceu assim. Mas graças a tecnologia pós guerra ele é capaz ver o mundo de uma forma que ninguém mas consegue." },
     ],
     next: "cena_4",
   },
+
   cena_4: {
     img: "cena_4",
     lines: [
       { speaker: "", text: "Os comentários sobem tão rápido que viram um borrão de luz na pulseira de Roberto." },
       { speaker: "roberto", text: "Doze mil pessoas assistindo… é recorde!" },
-      { speaker: "juan", text: "Doze mil e quatrocentas. E três contas sem identificação." },
-      { speaker: "roberto", text: "Sem identificação?" },
-      { speaker: "juan", text: "Entraram juntas. Não comentam. Só assistem." },
-      { speaker: "roberto", text: "…Fãs tímidos. Bora andar." },
+      { speaker: "roberto", text: "Não posso entrar em detalhes sobre Juan @Nuubmaster, é complicado." },
+      { speaker: "roberto", text: "Sim @Nicklink já vamos sair para as entrevistas." },
+      { speaker: "roberto", text: "Não @Tomastur.... Boa tentativa." },
     ],
     next: "cena_5",
   },
 
-  // ======================== ESCOLHA A — A PRAÇA ========================
   cena_5: {
     img: "cena_5",
     lines: [
       { speaker: "", text: "A dupla atravessa a avenida principal rumo à praça, um dos poucos lugares da cidade onde ainda crescem árvores." },
-      { speaker: "juan", text: "Roberto. Tem duas coisas aqui que as câmeras não explicam." },
-      { speaker: "roberto", text: "Fala." },
-      { speaker: "juan", text: "Um senhor num banco, olhando para a muralha há quarenta minutos. E um cachorro sem chip de registro, andando em linha reta como se soubesse para onde vai." },
+      { speaker: "roberto", text: "Parece que encontramos dois candidatos para entrevista." },
       { speaker: "roberto", text: "Chat, vocês decidem. Quem a gente segue?" },
     ],
     choices: [
-      { label: "Falar com o senhor do tabuleiro", to: "escolha_a1_1", set: ["muralha"] },
-      { label: "Seguir o cachorro sem registro", to: "escolha_a2_1", set: ["ponto_cego"] },
+      { label: "Entrevistar o senhor com o tabuleiro", to: "escolha_a1_1", set: ["muralha"] },
+      { label: "Entrevistar o cachorro caramelo", to: "escolha_a2_1", set: ["ponto_cego"] },
     ],
   },
 
-  // ---- A1: o velho e a muralha ----
   escolha_a1_1: {
     img: "escolha_a1_1",
     lines: [
-      { speaker: "", text: "O homem move peças de um tabuleiro holográfico. Parte do rosto dele é marcada por queimaduras e cicatrizes antigas." },
-      { speaker: "", text: "Juan move os dedos no ar, e a esfera passa a focar nele." },
-      { speaker: "roberto", text: "Senhor, posso fazer uma pergunta?" },
-      { speaker: "elias", text: "Já fez." },
-      { speaker: "roberto", text: "Justo." },
-      { speaker: "", text: "Roberto ri e se senta ao lado do idoso." },
+      { speaker: "", text: "O senhor move as peças de um tabuleiro holográfico.  Segundos se passas até que elas se movem em resposta a sua jogada. " },
+    ],
+    next: "escolha_a1_1_b",
+  },
+
+  escolha_a1_1_b: {
+    img: "escolha_a1_1",
+    lines: [
+      { speaker: "", text: "Ao se aproximarem, percebem que parte do rosto dele é marcada por queimaduras e cicatrizes." },
+      { speaker: "roberto", text: "Com licença senhor, posso fazer uma pergunta?" },
+      { speaker: "velho", text: "Já fez." },
+      { speaker: "juan", text: "..." },
+      { speaker: "", text: "Roberto ri e se aproxima do idoso" },
       { speaker: "roberto", text: "O que o senhor acha da muralha?" },
     ],
     next: "escolha_a1_2",
   },
+
   escolha_a1_2: {
     img: "escolha_a1_2",
     lines: [
-      { speaker: "", text: "O homem ergue os olhos para a estrutura ao fundo." },
-      { speaker: "elias", text: "Ela não foi feita para nos proteger." },
+      { speaker: "", text: "O homem ergue os olhos e passa a encarar a dupla" },
+      { speaker: "velho", text: "Ela não foi feita para nos proteger." },
       { speaker: "roberto", text: "Não?" },
-      { speaker: "elias", text: "Foi feita para nos impedir de sair." },
+      { speaker: "velho", text: "Foi feita para nos impedir de sair." },
       { speaker: "", text: "O silêncio se instala na transmissão. Até os comentários diminuem por alguns instantes." },
-      { speaker: "elias", text: "Eu ajudei a levantar aquela parede, garoto. Quarenta anos atrás. A gente achava que estava construindo um abrigo." },
+      { speaker: "velho", text: "Eu ajudei a levantar aquela parede, garoto. A gente achava que que estava construindo um escudo. Mas na verdade é uma gaiola elegante." },
       { speaker: "elias", text: "E você, menino dos olhos de vidro… já tentou olhar para o outro lado dela?" },
       { speaker: "juan", text: "Não tem nenhuma câmera do outro lado." },
       { speaker: "elias", text: "Pois é. Pense nisso." },
@@ -146,7 +151,6 @@ const SCENES = {
     next: "cena_6",
   },
 
-  // ---- A2: o cachorro e o ponto cego ----
   escolha_a2_1: {
     img: "escolha_a2_1",
     lines: [
@@ -159,6 +163,7 @@ const SCENES = {
     ],
     next: "escolha_a2_2",
   },
+
   escolha_a2_2: {
     img: "escolha_a2_2",
     lines: [
@@ -181,6 +186,7 @@ const SCENES = {
     ],
     next: "cena_7",
   },
+
   cena_7: {
     img: "cena_7",
     lines: [
@@ -192,7 +198,6 @@ const SCENES = {
     next: "cena_8",
   },
 
-  // ======================== ESCOLHA B — O MERCADO ========================
   cena_8: {
     img: "cena_8",
     lines: [
@@ -202,6 +207,7 @@ const SCENES = {
     ],
     next: "cena_9",
   },
+
   cena_9: {
     img: "cena_9",
     lines: [
@@ -215,7 +221,6 @@ const SCENES = {
     ],
   },
 
-  // ---- B1: Dona Marta ----
   escolha_b1: {
     img: "escolha_b1",
     lines: [
@@ -233,7 +238,6 @@ const SCENES = {
     next: "cena_10",
   },
 
-  // ---- B2: Bruno e o nome do hacker ----
   escolha_b2: {
     img: "escolha_b2",
     lines: [
@@ -260,6 +264,7 @@ const SCENES = {
     ],
     next: "cena_11",
   },
+
   cena_11: {
     img: "cena_11",
     lines: [
@@ -272,7 +277,6 @@ const SCENES = {
     next: "cena_12",
   },
 
-  // ======================== ESCOLHA C — O METRÔ ========================
   cena_12: {
     img: "cena_12",
     lines: [
@@ -280,6 +284,7 @@ const SCENES = {
     ],
     next: "cena_13",
   },
+
   cena_13: {
     img: "cena_13",
     lines: [
@@ -293,7 +298,6 @@ const SCENES = {
     ],
   },
 
-  // ---- C1: o estudante ----
   escolha_c1: {
     img: "escolha_c1",
     lines: [
@@ -309,7 +313,6 @@ const SCENES = {
     next: "cena_14",
   },
 
-  // ---- C2: o boletim oficial ----
   escolha_c2: {
     img: "escolha_c2",
     lines: [
@@ -332,6 +335,7 @@ const SCENES = {
     ],
     next: "cena_15",
   },
+
   cena_15: {
     img: "cena_15",
     lines: [
@@ -343,6 +347,7 @@ const SCENES = {
     ],
     next: "cena_16",
   },
+
   cena_16: {
     img: "cena_16",
     lines: [
@@ -353,7 +358,6 @@ const SCENES = {
     next: "cena_17",
   },
 
-  // ======================== O AVISO ========================
   cena_17: {
     img: "cena_17",
     lines: [
@@ -364,6 +368,7 @@ const SCENES = {
     ],
     next: "cena_18",
   },
+
   cena_18: {
     img: "cena_18",
     lines: [
@@ -374,6 +379,7 @@ const SCENES = {
     ],
     next: "cena_19",
   },
+
   cena_19: {
     img: "cena_19",
     lines: [
@@ -383,6 +389,7 @@ const SCENES = {
     ],
     next: "cena_20",
   },
+
   cena_20: {
     img: "cena_20",
     lines: [
@@ -390,6 +397,7 @@ const SCENES = {
     ],
     next: "cena_21",
   },
+
   cena_21: {
     img: "cena_21",
     lines: [
@@ -398,6 +406,7 @@ const SCENES = {
     ],
     next: "cena_22",
   },
+
   cena_22: {
     img: "cena_22",
     lines: [
@@ -407,7 +416,6 @@ const SCENES = {
     next: "cena_23",
   },
 
-  // ======================== ESCOLHA D — O FIM DA LIVE ========================
   cena_23: {
     img: "cena_23",
     lines: [
@@ -438,6 +446,7 @@ const SCENES = {
     end: true,
     endTitle: "Fim do Capítulo 1 — A verdade não se esconde",
   },
+
   final_b: {
     img: "cena_23",
     lines: [
