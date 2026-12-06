@@ -151,7 +151,7 @@
       const r = await fetch(`https://api.github.com/repos/${REPO}/contents/img?ref=${BRANCH}`);
       if (r.ok) (await r.json()).forEach(f => f.name.endsWith(".webp") && add(f.name.slice(0, -5)));
     } catch {}
-    try { // servidor local (python -m http.server) lista a pasta
+    if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) try { // servidor local (python -m http.server) lista a pasta
       const html = await (await fetch("img/")).text();
       [...html.matchAll(/href="([^"]+)\.webp"/g)].forEach(m => add(decodeURIComponent(m[1])));
     } catch {}
