@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Caçados Pelo Fim – Ponto Cego</title>
+  <meta name="description" content="Caçados Pelo Fim – Ponto Cego: uma história interativa.">
+  <meta property="og:title" content="Caçados Pelo Fim – Ponto Cego">
+  <meta property="og:image" content="img/escolha_a1_1.webp">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='40' fill='%23e2412b'/><circle cx='50' cy='50' r='14' fill='%23000'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #07080a;
+      --fg: #f2efe9;
+      --muted: #9a9790;
+      --accent: #e2412b;
+      --accent-2: #3aa0ff;
+      --panel: rgba(7, 8, 10, .78);
+    }
+    * { box-sizing: border-box; margin: 0; }
+    html, body { height: 100%; }
+    body {
+      background: var(--bg); color: var(--fg);
+      font-family: Inter, system-ui, sans-serif;
+      overflow: hidden; user-select: none;
+    }
+    button { font: inherit; color: inherit; cursor: pointer; }
+
+    /* ---------- Palco ---------- */
+    #stage { position: fixed; inset: 0; display: grid; place-items: center; }
+    .layer {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      object-fit: contain; opacity: 0; transition: opacity .6s ease;
+    }
+    .layer.on { opacity: 1; }
+    .backdrop {
+      object-fit: cover; filter: blur(30px) brightness(.35); transform: scale(1.1);
+    }
+
+    /* ---------- Caixa de texto ---------- */
+    #box {
+      position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%);
+      width: min(900px, calc(100% - 32px));
+      background: var(--panel); backdrop-filter: blur(6px);
+      border-left: 3px solid var(--accent);
+      padding: 18px 22px; font-size: clamp(15px, 2.2vw, 19px); line-height: 1.5;
+      transition: opacity .3s;
+    }
+    #box.hidden { opacity: 0; pointer-events: none; }
+    #choices { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+    #choices:empty { display: none; }
+    .choice {
+      flex: 1 1 200px; padding: 12px 16px; text-align: left;
+      background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.18);
+      transition: background .2s, border-color .2s, transform .2s;
+    }
+    .choice:hover, .choice:focus-visible {
+      background: rgba(226,65,43,.22); border-color: var(--accent); transform: translateY(-2px);
+      outline: none;
+    }
+    .hint {
+      position: absolute; right: 24px; bottom: 6px; font-size: 12px; color: var(--muted);
+      animation: blink 1.6s infinite;
+    }
+    @keyframes blink { 50% { opacity: .2; } }
+
+    /* ---------- Controles ---------- */
+    #controls {
+      position: fixed; top: 12px; right: 12px; display: flex; gap: 6px; z-index: 5;
+    }
+    #controls button {
+      width: 40px; height: 40px; border: 0; border-radius: 50%;
+      background: rgba(0,0,0,.5); font-size: 18px;
+    }
+    #controls button:hover { background: rgba(226,65,43,.6); }
+    #progress {
+      position: fixed; top: 0; left: 0; height: 3px; background: var(--accent);
+      width: 0; transition: width .4s; z-index: 5;
+    }
+
+    /* ---------- Telas de título / fim ---------- */
+    .screen {
+      position: fixed; inset: 0; z-index: 10; display: grid; place-items: center;
+      text-align: center; padding: 16px;
+      background:
+        linear-gradient(to top, var(--bg) 5%, rgba(7,8,10,.55) 60%, rgba(7,8,10,.85)),
+        url(img/escolha_a1_1.webp) center / cover;
+      transition: opacity .6s;
+    }
+    .screen.hidden { opacity: 0; pointer-events: none; }
+    .screen h1 {
+      font-family: "Bebas Neue", Impact, sans-serif; font-weight: 400;
+      font-size: clamp(52px, 12vw, 140px); line-height: .9; letter-spacing: .02em;
+      text-shadow: 0 4px 30px rgba(0,0,0,.6);
+    }
+    .screen h2 {
+      font-family: "Bebas Neue", Impact, sans-serif; font-weight: 400;
+      color: var(--accent); font-size: clamp(26px, 5vw, 48px); letter-spacing: .3em;
+      margin-top: 8px;
+    }
+    .screen .btn {
+      margin-top: 40px; padding: 14px 42px; border: 1px solid var(--fg);
+      background: transparent; letter-spacing: .25em; text-transform: uppercase; font-weight: 600;
+      transition: background .2s, color .2s;
+    }
+    .screen .btn:hover, .screen .btn:focus-visible { background: var(--fg); color: var(--bg); outline: none; }
+    .screen .btn + .btn { margin-left: 10px; }
+    .screen small { display: block; margin-top: 18px; color: var(--muted); font-size: 13px; }
+    #end { background: rgba(7,8,10,.88); }
+
+    @media (max-width: 600px) {
+      #box { bottom: 12px; padding: 14px 16px; }
+      .screen .btn { padding: 12px 28px; }
+      .screen .btn + .btn { margin: 12px 0 0; }
+    }
+  </style>
+</head>
+<body>
+  <div id="progress"></div>
+
+  <div id="stage">
+    <img class="layer backdrop" id="bg" alt="">
+    <img class="layer" id="imgA" alt="">
+    <img class="layer" id="imgB" alt="">
+    <div id="box" class="hidden">
+      <p id="text"></p>
+      <div id="choices"></div>
+      <span class="hint" id="hint">clique para continuar ▸</span>
+    </div>
+  </div>
+
+  <div id="controls">
+    <button id="backBtn" title="Voltar (←)">↩</button>
+    <button id="fsBtn" title="Tela cheia (F)">⛶</button>
+    <button id="homeBtn" title="Menu">☰</button>
+  </div>
+
+  <section class="screen" id="title">
+    <div>
+      <h1 id="tTitle"></h1>
+      <h2 id="tSub"></h2>
+      <button class="btn" id="startBtn">Começar</button>
+      <button class="btn" id="continueBtn" hidden>Continuar</button>
+      <small>Clique, toque ou use ← → / espaço para navegar</small>
+    </div>
+  </section>
+
+  <section class="screen hidden" id="end">
+    <div>
+      <h1>Fim</h1>
+      <h2 id="eSub"></h2>
+      <button class="btn" id="restartBtn">Jogar de novo</button>
+      <small>Suas escolhas mudam o desfecho. Tente outro caminho.</small>
+    </div>
+  </section>
+
+  <script src="story.js"></script>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const SAVE_KEY = "ponto-cego-save";
+    const imgs = [$("imgA"), $("imgB")];
+    let front = 0, current = null, trail = [];
+
+    const src = (name) => `img/${name}.webp`;
+    const store = {
+      get() { try { return JSON.parse(localStorage.getItem(SAVE_KEY)); } catch { return null; } },
+      set(v) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(v)); } catch {} },
+      clear() { try { localStorage.removeItem(SAVE_KEY); } catch {} },
+    };
+
+    // Ordem "principal" para a barra de progresso
+    const mainPath = [];
+    for (let id = START, seen = new Set(); id && !seen.has(id); id = SCENES[id].next) {
+      seen.add(id); mainPath.push(id);
+    }
+
+    function preload(id) {
+      const s = SCENES[id]; if (!s) return;
+      const targets = s.choices ? s.choices.map(c => c.to) : [s.next];
+      targets.filter(Boolean).forEach(t => { const i = new Image(); i.src = src(SCENES[t].img); });
+    }
+
+    function show(id, push = true) {
+      const s = SCENES[id];
+      if (!s) { console.error("Cena não encontrada:", id); return; }
+      if (push && current) trail.push(current);
+      current = id;
+
+      if (!imgs[front].src.endsWith(src(s.img))) {
+        const back = imgs[1 - front];
+        back.src = src(s.img);
+        back.onload = () => {
+          back.classList.add("on"); imgs[front].classList.remove("on");
+          front = 1 - front;
+        };
+        $("bg").src = src(s.img); $("bg").classList.add("on");
+      }
+
+      $("text").textContent = s.text || "";
+      const ch = $("choices"); ch.innerHTML = "";
+      (s.choices || []).forEach((c, i) => {
+        const b = document.createElement("button");
+        b.className = "choice"; b.textContent = `${i + 1}. ${c.label}`;
+        b.onclick = (e) => { e.stopPropagation(); show(c.to); };
+        ch.appendChild(b);
+      });
+      const hasContent = s.text || s.choices;
+      $("box").classList.toggle("hidden", !hasContent);
+      $("hint").hidden = !!s.choices;
+
+      const idx = mainPath.indexOf(id);
+      $("progress").style.width = (idx >= 0 ? (idx + 1) / mainPath.length : 1) * 100 + "%";
+
+      store.set({ current, trail });
+      preload(id);
+    }
+
+    function advance() {
+      if (!$("title").classList.contains("hidden") || !$("end").classList.contains("hidden")) return;
+      const s = SCENES[current];
+      if (s.choices) return;
+      if (s.end) { $("end").classList.remove("hidden"); store.clear(); return; }
+      show(s.next);
+    }
+    function goBack() {
+      if (!$("end").classList.contains("hidden")) { $("end").classList.add("hidden"); return; }
+      if (trail.length) show(trail.pop(), false);
+    }
+    function start(fresh) {
+      const saved = store.get();
+      $("title").classList.add("hidden"); $("end").classList.add("hidden");
+      if (!fresh && saved && SCENES[saved.current]) { trail = saved.trail || []; show(saved.current, false); }
+      else { trail = []; current = null; show(START); }
+    }
+
+    $("tTitle").textContent = STORY_TITLE;
+    $("tSub").textContent = $("eSub").textContent = STORY_SUBTITLE;
+    if (store.get()) $("continueBtn").hidden = false;
+
+    $("startBtn").onclick = () => start(true);
+    $("continueBtn").onclick = () => start(false);
+    $("restartBtn").onclick = () => start(true);
+    $("stage").onclick = advance;
+    $("backBtn").onclick = goBack;
+    $("homeBtn").onclick = () => { $("continueBtn").hidden = !store.get(); $("title").classList.remove("hidden"); };
+    $("fsBtn").onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight" || e.key === " " || e.key === "Enter") { e.preventDefault(); advance(); }
+      else if (e.key === "ArrowLeft" || e.key === "Backspace") goBack();
+      else if (e.key.toLowerCase() === "f") $("fsBtn").click();
+      else if (/^[1-9]$/.test(e.key)) {
+        const c = SCENES[current]?.choices?.[+e.key - 1];
+        if (c && $("title").classList.contains("hidden")) show(c.to);
+      }
+    });
+  </script>
+</body>
+</html>
