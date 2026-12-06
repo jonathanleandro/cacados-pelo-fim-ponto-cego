@@ -108,12 +108,10 @@
     .screen small { display: block; margin-top: 18px; color: var(--muted); font-size: 13px; }
     #end { background: rgba(7,8,10,.9); }
     #title .logo {
-      display: block; margin: 0 auto;
-      width: min(62vh, 86vw); height: auto; aspect-ratio: 1;
-      margin-block: calc(min(62vh, 86vw) * -.12);
-      -webkit-mask-image: radial-gradient(closest-side, #000 85%, transparent);
-              mask-image: radial-gradient(closest-side, #000 85%, transparent);
+      display: block; margin: 0 auto 28px; pointer-events: none;
+      width: min(80vw, 60vh * 1.27, 640px); height: auto;
     }
+    .screen .btn { position: relative; z-index: 1; }
     #title .btn { margin-top: 0; }
 
     /* ---------- Botão Menu ---------- */
