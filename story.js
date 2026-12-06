@@ -33,6 +33,12 @@ const CHARACTERS = {
   eco: { name: "Eco", color: "#e2412b", style: "glitch" },
   personagem: { name: "???", color: "#9fc3ff" },
   velho: { name: "Velho", color: "#9fc3ff" },
+  vendedora: { name: "Vendedora", color: "#9fc3ff" },
+  homem_a_frente: { name: "Homem a frente", color: "#9fc3ff" },
+  vendedor_a_frente: { name: "Vendedor a frente", color: "#9fc3ff" },
+  vendedor_2: { name: "Vendedor", color: "#9fc3ff" },
+  passageiro: { name: "Passageiro", color: "#9fc3ff" },
+  passageira: { name: "Passageira", color: "#9fc3ff" },
 };
 
 // Pistas que as escolhas podem ligar (usadas em "if" e em "set")
@@ -125,9 +131,37 @@ const SCENES = {
     img: "escolha_a1_1",
     lines: [
       { speaker: "", text: "Ao se aproximarem, percebem que parte do rosto dele é marcada por queimaduras e cicatrizes." },
+    ],
+    next: "escolha_a1_1_b_b",
+  },
+
+  escolha_a1_1_b_b: {
+    img: "cena_6",
+    lines: [
       { speaker: "roberto", text: "Com licença senhor, posso fazer uma pergunta?" },
+    ],
+    next: "escolha_a1_1_b_b_b",
+  },
+
+  escolha_a1_1_b_b_b: {
+    img: "escolha_a1_1",
+    lines: [
       { speaker: "velho", text: "Já fez." },
+    ],
+    next: "escolha_a1_1_b_b_b_b",
+  },
+
+  escolha_a1_1_b_b_b_b: {
+    img: "cena_7",
+    lines: [
       { speaker: "juan", text: "..." },
+    ],
+    next: "escolha_a1_1_b_b_b_b_b",
+  },
+
+  escolha_a1_1_b_b_b_b_b: {
+    img: "cena_6",
+    lines: [
       { speaker: "", text: "Roberto ri e se aproxima do idoso" },
       { speaker: "roberto", text: "O que o senhor acha da muralha?" },
     ],
@@ -144,9 +178,26 @@ const SCENES = {
       { speaker: "", text: "O silêncio se instala na transmissão. Até os comentários diminuem por alguns instantes." },
       { speaker: "velho", text: "Eu ajudei a levantar aquela parede, garoto. A gente achava que que estava construindo um escudo. Mas na verdade é uma gaiola elegante." },
       { speaker: "elias", text: "E você, menino dos olhos de vidro… já tentou olhar para o outro lado dela?" },
-      { speaker: "juan", text: "Não tem nenhuma câmera do outro lado." },
-      { speaker: "elias", text: "Pois é. Pense nisso." },
-      { speaker: "", text: "Uma sirene ressoa entre os prédios. Os dois agradecem e seguem em frente." },
+      { speaker: "juan", text: "Já. Fora os acampamentos dos não cadastrados, não sobrou mais nada." },
+      { speaker: "velho", text: "Pois é. Pense nisso. Se não há mais nada, do que a muralha ainda nos protege." },
+    ],
+    next: "escolha_a1_2_b",
+  },
+
+  escolha_a1_2_b: {
+    img: "cena_7",
+    lines: [
+      { speaker: "roberto", text: "Dos aliens. Eles ainda podem voltar e nos atacar de novo." },
+    ],
+    next: "escolha_a1_2_b_b",
+  },
+
+  escolha_a1_2_b_b: {
+    img: "escolha_a1_2",
+    lines: [
+      { speaker: "velho", text: "Mas se o derrotamos como o governo disso, por qual motivo eles iriam retornar?" },
+      { speaker: "", text: "Uma sirene ressoa entre os prédios. Policias e bombeiros cortam as ruas em um zumbido." },
+      { speaker: "", text: "A dupla agradece ao velho e seguem em frente." },
     ],
     next: "cena_6",
   },
@@ -154,12 +205,38 @@ const SCENES = {
   escolha_a2_1: {
     img: "escolha_a2_1",
     lines: [
-      { speaker: "", text: "O cachorro para no meio do gramado e encara a esfera, como se soubesse que está sendo filmado." },
+      { speaker: "", text: "O cachorro caramelo que brinca com a própria cauda no meio do gramado para assim que a dupla se aproxima." },
+    ],
+    next: "escolha_a2_1_b",
+  },
+
+  escolha_a2_1_b: {
+    img: "cena_6",
+    lines: [
       { speaker: "roberto", text: "Oi, amigão. Cadê o seu dono?" },
-      { speaker: "juan", text: "Ele não tem dono. Nenhum registro, nenhuma coleira, nenhum rastro nas câmeras antes de hoje." },
-      { speaker: "roberto", text: "Como assim nenhum rastro? Ele não brotou do chão." },
-      { speaker: "juan", text: "Para o sistema, brotou." },
-      { speaker: "", text: "O cachorro late uma única vez e dispara pela trilha entre as árvores." },
+    ],
+    next: "escolha_a2_1_b_b",
+  },
+
+  escolha_a2_1_b_b: {
+    img: "escolha_a2_1",
+    lines: [
+      { speaker: "", text: "O cachorro inclina a cabeça." },
+      { speaker: "", text: "Roberto se agacha devagar e tira do bolso meia barra de proteína." },
+      { speaker: "", text: "O cachorro dá dois passos cautelosos e cheira o ar." },
+      { speaker: "roberto", text: "Isso. Vem. Chat, ele tá vindo." },
+      { speaker: "chat", text: "@lia_neon: QUE COISA MAIS LINDA\n@marcos77: adota ele roberto\n@zero.b: por que ele tá olhando pra câmera assim?" },
+      { speaker: "", text: "As orelhas do cachorro se erguem de uma vez. Ele vira a cabeça para as árvores." },
+    ],
+    next: "escolha_a2_1_b_b_b",
+  },
+
+  escolha_a2_1_b_b_b: {
+    img: "escolha_a2_2",
+    lines: [
+      { speaker: "", text: "O cachorro solta um latido curto e dispara pela trilha, sem olhar para trás." },
+      { speaker: "roberto", text: "Bom chat, não foi dessa vez que conseguimos entrevistar um cachorro." },
+      { speaker: "roberto", text: "Ainda está na lista de seres a entrevistar, com os aliens ocupando o topo" },
     ],
     next: "escolha_a2_2",
   },
@@ -167,33 +244,23 @@ const SCENES = {
   escolha_a2_2: {
     img: "escolha_a2_2",
     lines: [
-      { speaker: "", text: "Eles correm atrás dele até uma curva da trilha. O cachorro some." },
-      { speaker: "roberto", text: "Cadê ele? Juan, você viu pra onde ele foi?" },
-      { speaker: "juan", text: "Não. Esse trecho da praça… não aparece em nenhuma câmera. Nem nas de satélite." },
-      { speaker: "roberto", text: "Um ponto cego. Literalmente." },
-      { speaker: "juan", text: "Um ponto cego de verdade. Alguém apagou este lugar do mapa." },
-      { speaker: "chat", text: "@zero.b: pera… isso é sério?\n@lia_neon: arrepiei" },
+      { speaker: "chat", text: "@zero.b: Não vejo a hora!\n@lia_neon: Se conseguirem, mando 1.000 créditos ao vivo." },
     ],
     next: "cena_6",
   },
 
   cena_6: {
-    img: "cena_6",
+    img: "cena_5",
     lines: [
-      { speaker: "roberto", text: "Bom, chat, ninguém pode dizer que essa live tá parada!" },
-      { speaker: "roberto", if: "muralha", text: "A gente mal começou e já ganhou uma frase pra camiseta: “feita pra impedir a gente de sair”." },
-      { speaker: "roberto", if: "ponto_cego", text: "A gente veio atrás de um cachorro e achou um buraco no mapa da cidade. Isso vai pro corte final, com certeza." },
+      { speaker: "roberto", text: "É isso ai, chat, ninguém pode dizer que essa live tá parada!" },
     ],
-    next: "cena_7",
+    next: "cena_6_b",
   },
 
-  cena_7: {
-    img: "cena_7",
+  cena_6_b: {
+    img: "cena_5",
     lines: [
-      { speaker: "roberto", text: "Juan… aquelas três contas ainda estão aí?" },
-      { speaker: "juan", text: "Estão. Agora são cinco." },
-      { speaker: "roberto", text: "Tá. A gente segue pro mercado da Avenida Sul. Lá todo mundo fala, ninguém fica quieto." },
-      { speaker: "juan", text: "É por isso que lá todo mundo é ouvido." },
+      { speaker: "roberto", if: "muralha", text: "A gente mal começou e já ganhou uma frase pra camiseta: “Topa a entrevista?\"." },
     ],
     next: "cena_8",
   },
@@ -203,7 +270,8 @@ const SCENES = {
     lines: [
       { speaker: "", text: "A cidade fica mais cheia à medida que a noite avança. Barracas iluminadas por néon se espalham pelas ruas." },
       { speaker: "vendedor", text: "Bateria de pulseira, três por dez! Três por dez!" },
-      { speaker: "", text: "Pulseiras holográficas brilham nos pulsos das pessoas. Ninguém olha para cima." },
+      { speaker: "", text: "Vendedores anunciam seus produtos ao longo da rua." },
+      { speaker: "", text: "Gente de todo tipo atravessa os corredores: operários saindo do turno, estudantes com mochilas, refugiados que ainda carregam tudo o que têm nas costas." },
     ],
     next: "cena_9",
   },
@@ -211,29 +279,59 @@ const SCENES = {
   cena_9: {
     img: "cena_9",
     lines: [
-      { speaker: "roberto", text: "Chat, hora da enquete de rua. Vamos perguntar o que o povo acha dos vazamentos." },
-      { speaker: "juan", text: "Duas barracas. A mulher das frutas está rindo de alguma coisa. O homem dos legumes desligou a câmera da própria barraca quando a gente entrou." },
-      { speaker: "roberto", text: "Ele desligou a câmera? Isso é quase um convite." },
+      { speaker: "roberto", text: "Chat, já sabem o procedimento. Vamos perguntar o que o povo acha dos vazamentos." },
+      { speaker: "roberto", text: "Duas barracas a frente. A mulher das frutas ou o homem dos legumes." },
+      { speaker: "roberto", text: "E então, quem vai ser?" },
     ],
     choices: [
       { label: "Entrevistar a mulher das frutas", to: "escolha_b1", set: ["desaparecidos"] },
-      { label: "Abordar o homem que desligou a câmera", to: "escolha_b2", set: ["eco"] },
+      { label: "Abordar o homem dos legumes", to: "escolha_b2", set: ["eco"] },
     ],
   },
 
   escolha_b1: {
     img: "escolha_b1",
     lines: [
-      { speaker: "roberto", text: "Pergunta rápida! Você acredita nos vazamentos?" },
+      { speaker: "vendedora", text: "Atrás da bancada está uma mulher de uns quarenta anos. Ela para de organizar as frutas assim que vê a dupla." },
+    ],
+    next: "escolha_b1_b",
+  },
+
+  escolha_b1_b: {
+    img: "cena_10",
+    lines: [
+      { speaker: "roberto", text: "Com licença dona, uma pergunta rápida! Você acredita nos vazamentos?" },
+    ],
+    next: "escolha_b1_b_b",
+  },
+
+  escolha_b1_b_b: {
+    img: "escolha_b1",
+    lines: [
       { speaker: "", text: "Ela solta uma risada." },
-      { speaker: "marta", text: "Claro que acredito." },
+      { speaker: "vendedora", text: "Claro que acredito." },
       { speaker: "roberto", text: "Mesmo?" },
-      { speaker: "marta", text: "Toda semana alguém desaparece." },
-      { speaker: "homem", text: "Fale baixo." },
+      { speaker: "vendedora", text: "Todo dia o pessoal que passa por aqui diz que alguém do trabalho desapareceu." },
+      { speaker: "vendedora", text: "Quando não é isso, falam que existe uma conspiração em andamento pela cidade e que o prefeito está por trás disso." },
+    ],
+    next: "escolha_b1_b_b_b",
+  },
+
+  escolha_b1_b_b_b: {
+    img: "escolha_b2",
+    lines: [
+      { speaker: "vendedor_a_frente", text: "Fale baixo." },
+    ],
+    next: "escolha_b1_b_b_b_b",
+  },
+
+  escolha_b1_b_b_b_b: {
+    img: "escolha_b1",
+    lines: [
       { speaker: "", text: "A mulher revira os olhos." },
-      { speaker: "marta", text: "Pra quê? Eles já escutam tudo mesmo." },
-      { speaker: "marta", text: "Minha vizinha sumiu na terça. No mesmo dia esvaziaram a casa dela. Nem a pulseira ficou." },
-      { speaker: "marta", text: "Põe isso na sua câmera, menino. Alguém precisa ver." },
+      { speaker: "vendedora", text: "Pra quê? Eles já escutam tudo mesmo." },
+      { speaker: "vendedora", text: "Minha vizinha sumiu na terça. No mesmo dia esvaziaram a casa dela. Nem o peixinho dourado ficou para trás." },
+      { speaker: "vendedora", text: "Guardem minhas palavras meninos. Antes que eu também desapareça." },
     ],
     next: "cena_10",
   },
@@ -242,37 +340,37 @@ const SCENES = {
     img: "escolha_b2",
     lines: [
       { speaker: "", text: "O homem atrás da barraca não sorri. A única luz forte vem do painel às suas costas." },
-      { speaker: "bruno", text: "Sem câmera aqui." },
+      { speaker: "vendedor_2", text: "Vazem daqui." },
+    ],
+    next: "escolha_b2_b",
+  },
+
+  escolha_b2_b: {
+    img: "cena_11",
+    lines: [
       { speaker: "roberto", text: "A gente só quer uma opinião sobre os vazamentos. Rapidinho." },
-      { speaker: "bruno", text: "Opinião dá problema. Vocês são aqueles do Ponto Cego, né?" },
-      { speaker: "roberto", text: "Ah, um fã?" },
-      { speaker: "bruno", text: "Meu filho assiste." },
+    ],
+    next: "escolha_b2_b_b",
+  },
+
+  escolha_b2_b_b: {
+    img: "escolha_b2",
+    lines: [
+      { speaker: "vendedor_2", text: "Opinião dá problema. Vocês são o que, jornalistas?" },
+      { speaker: "roberto", text: "Quase isso..." },
       { speaker: "", text: "Ele se inclina sobre as caixas e baixa a voz, falando direto para Juan." },
-      { speaker: "bruno", text: "Os vazamentos não vêm de fora. Quem solta tudo aquilo é gente de dentro. Chamam de Eco." },
-      { speaker: "juan", text: "Eco." },
-      { speaker: "bruno", text: "E o Eco anda de olho em vocês dois. Agora levem uma maçã e saiam da minha barraca." },
+      { speaker: "vendedor_2", text: "Tenho um amigo na polícia. Ele tem escoltado pessoas para a base militar. Sempre que questiona ao superior, o mandam apenas seguir as ordens." },
+      { speaker: "roberto", text: "Quem são essas pessoas? Poderia nos dar mais detalhes?" },
+      { speaker: "vendedor_2", text: "Já falei demais. Agora levem uma maçã e saiam da minha barraca." },
     ],
     next: "cena_10",
   },
 
   cena_10: {
-    img: "cena_10",
-    lines: [
-      { speaker: "roberto", if: "desaparecidos", text: "Uma vizinha que some e uma casa esvaziada no mesmo dia. Chat, guardem essa informação." },
-      { speaker: "roberto", if: "eco", text: "Ganhei uma maçã e um nome: Eco. Ainda não sei qual dos dois é mais perigoso." },
-      { speaker: "roberto", text: "Próxima parada: o metrô. Hora do rush, gente de tudo quanto é canto." },
-    ],
-    next: "cena_11",
-  },
-
-  cena_11: {
     img: "cena_11",
     lines: [
-      { speaker: "juan", text: "Roberto." },
-      { speaker: "roberto", text: "Hm?" },
-      { speaker: "juan", text: "As cinco contas saíram da live. Todas no mesmo segundo." },
-      { speaker: "roberto", text: "Isso é bom ou ruim?" },
-      { speaker: "juan", text: "Não sei. Ainda." },
+      { speaker: "roberto", if: "desaparecidos", text: "Uma vizinha que some e uma casa esvaziada no mesmo dia. Chat, guardem essa informação." },
+      { speaker: "roberto", if: "eco", text: "Uma maça por informação. Chat, essa noite promete. Próxima parada, estação central!" },
     ],
     next: "cena_12",
   },
@@ -280,7 +378,8 @@ const SCENES = {
   cena_12: {
     img: "cena_12",
     lines: [
-      { speaker: "", text: "A estação central engole a multidão. O símbolo azul do metrô brilha acima das escadas." },
+      { speaker: "", text: "A dupla segue para a estação." },
+      { speaker: "", text: "A forma mais rápida e eficiente de chegar a qualquer setor da cidade." },
     ],
     next: "cena_13",
   },
@@ -288,9 +387,9 @@ const SCENES = {
   cena_13: {
     img: "cena_13",
     lines: [
-      { speaker: "", text: "Dentro do vagão abarrotado, as luzes brancas deixam os rostos em volta ainda mais pálidos." },
-      { speaker: "roberto", text: "Vagão lotado, chat. Perfeito pra pesquisa de opinião." },
-      { speaker: "juan", text: "Tem um estudante perto da porta que não tira o olho da esfera. E a tela do teto vai entrar com um boletim oficial em dez segundos." },
+      { speaker: "", text: "Dentro do vagão abarrotado, as luzes brancas deixam os rostos em volta pálidos." },
+      { speaker: "roberto", text: "Vagão cheio, chat. Perfeito pra pesquisa de opinião." },
+      { speaker: "roberto", text: "Tem um estudante perto da porta que não para de encarar. Mas a tela do teto vai entrar com um boletim oficial em dez segundos. O que acham?" },
     ],
     choices: [
       { label: "Fazer uma pergunta ao estudante", to: "escolha_c1", set: ["espaco"] },
@@ -299,16 +398,49 @@ const SCENES = {
   },
 
   escolha_c1: {
+    img: "cena_13",
+    lines: [
+      { speaker: "", text: "Roberto aproxima de um garoto de uniforme escolar. Ele dá um passo para trás." },
+      { speaker: "estudante", text: "Não mostra o meu rosto. Por favor." },
+      { speaker: "juan", text: "Pode deixar." },
+    ],
+    next: "escolha_c1_b_2",
+  },
+
+  escolha_c1_b_2: {
     img: "escolha_c1",
     lines: [
-      { speaker: "", text: "Roberto aproxima a esfera de um garoto de uniforme escolar." },
-      { speaker: "roberto", text: "E aí. Como você imagina o futuro?" },
+      { speaker: "", text: "Juan move os dedos no ar. Na transmissão, o rosto do garoto vira uma sombra escura, sem traços." },
+    ],
+    next: "escolha_c1_b",
+  },
+
+  escolha_c1_b: {
+    img: "cena_14",
+    lines: [
+      { speaker: "roberto", text: "Pronto, ninguém sabe quem você é. Então me diz… como você imagina o futuro?" },
+    ],
+    next: "escolha_c1_b_b",
+  },
+
+  escolha_c1_b_b: {
+    img: "escolha_c1",
+    lines: [
       { speaker: "", text: "O garoto hesita. Olha em volta antes de responder." },
       { speaker: "estudante", text: "Eu penso… que seria melhor se todos vivessem no espaço." },
       { speaker: "roberto", text: "Por quê?" },
-      { speaker: "estudante", text: "Porque ninguém mais parece feliz com o que restou." },
+      { speaker: "estudante", text: "Porque ninguém mais parece feliz em morar aqui na cidade." },
       { speaker: "", text: "O vagão mergulha em silêncio." },
-      { speaker: "estudante", text: "Foi o meu professor que falou isso. Na semana seguinte, ele não voltou pra escola." },
+      { speaker: "estudante", text: "Foi o meu professor que falou isso. Ele dizia que antes da muralha dava pra ver o mar daqui." },
+      { speaker: "estudante", text: "Na semana seguinte, ele não voltou pra escola." },
+    ],
+    next: "escolha_c1_b_b_b",
+  },
+
+  escolha_c1_b_b_b: {
+    img: "cena_13",
+    lines: [
+      { speaker: "", text: "O metrô diminui a velocidade. O garoto puxa a alça da mochila e vai para a porta. Uma vez que se abrem, ele some na multidão da plataforma." },
     ],
     next: "cena_14",
   },
@@ -316,8 +448,26 @@ const SCENES = {
   escolha_c2: {
     img: "escolha_c2",
     lines: [
-      { speaker: "redeneo", text: "Boa noite, cidadãos de Neo-América. O Conselho reafirma: os chamados “vazamentos” são falsificações produzidas por grupos criminosos." },
-      { speaker: "redeneo", text: "A muralha segue como símbolo da nossa segurança. Lembre-se: quem não tem nada a esconder não tem nada a temer." },
+      { speaker: "redeneo", text: "Boa noite, cidadãos de Neo-América. Aqui é Vanessa Vasques com as notícias." },
+      { speaker: "", text: "Primeira notícia: o Prefeito reafirma que os chamados “vazamentos” são falsificações produzidas por um hacker criminoso interessado em espalhar o pânico." },
+      { speaker: "", text: "Compartilhar esse material é crime contra a ordem pública. Denúncias anônimas pelo canal oficial podem gerar recompensa caso leve a captura do suspeito.\n" },
+      { speaker: "passageiro", text: "É mais fácil capturar um alien." },
+      { speaker: "redeneo", text: "O julgamento do conselheiro da cidade Yan Dias Ferreira por conspiração governamental foi adiado para a próxima semana." },
+      { speaker: "redeneo", text: "Segundo as informações, Ferreira repassava documentos sigilosos a grupos criminosos e é apontado como uma das fontes dos falsos vazamentos.\n" },
+      { speaker: "", text: "A filha do conselheiro, Alexia Dias Ferreira, de vinte e quatro anos, continua desaparecida." },
+      { speaker: "redeneo", text: "Qualquer informação sobre o paradeiro dela deve ser enviada aos canais oficiais." },
+      { speaker: "passageira", text: "Primeiro pessoas desaparecem, agora um dos fundadores da cidade é preso. O que está acontecendo nesta cidade?" },
+      { speaker: "passageiro", text: "Tão dizendo nas redes que vai haver um pronunciamento sobre os eventos." },
+      { speaker: "redeneo", text: "Próxima notícia: o Programa de Realocação Voluntária ultrapassou dez mil participantes este ano. Famílias inteiras já foram transferidas para novas áreas habitacionais." },
+      { speaker: "passageiro", text: "Novas áreas onde? Não tem nenhum bairro novo no mapa da cidade há três anos." },
+      { speaker: "redeneo", text: "Na sequência, a muralha recebeu mais dois quilômetros de reforço na face norte. A administração lembra que o contato com os não cadastrado deve ser evitado para sua segurança." },
+    ],
+    next: "escolha_c2_b",
+  },
+
+  escolha_c2_b: {
+    img: "cena_15",
+    lines: [
       { speaker: "juan", text: "A imagem dela está atrasada." },
       { speaker: "roberto", text: "Atrasada?" },
       { speaker: "juan", text: "Meio segundo. Tem alguma coisa entrando por baixo da transmissão. Como se alguém estivesse esperando a hora certa." },
@@ -330,8 +480,6 @@ const SCENES = {
     img: "cena_14",
     lines: [
       { speaker: "roberto", text: "Chat, se vocês estão curtindo, já sabem: compartilha, porque…" },
-      { speaker: "chat", text: "@lia_neon: A VERDADE NÃO SE ESCONDE PRA SEMPRE\n@marcos77: a verdade não se esconde pra sempre!!" },
-      { speaker: "roberto", text: "Isso aí! Decoraram, hein?" },
     ],
     next: "cena_15",
   },
@@ -341,15 +489,23 @@ const SCENES = {
     lines: [
       { speaker: "roberto", if: "espaco", text: "Aquele garoto não estava brincando, Juan. O professor dele sumiu." },
       { speaker: "juan", if: "espaco&desaparecidos", text: "Igual à vizinha da Dona Marta." },
-      { speaker: "roberto", if: "transmissao", text: "Você acha que alguém vai invadir a rede oficial?" },
-      { speaker: "juan", if: "transmissao", text: "Acho que alguém já está dentro." },
-      { speaker: "roberto", text: "Última parada: vamos fechar a live na avenida central, com a muralha de fundo." },
+      { speaker: "juan", text: "A situação só fica mais estranha." },
+      { speaker: "roberto", if: "transmissao", text: "Grande pronunciamento, revelação sobre os desaparecimentos, tem como essa noite ficar melhor?" },
+      { speaker: "juan", if: "transmissao", text: "Espero que melhor seja que tudo seja um mal entendido." },
+    ],
+    next: "cena_15_b",
+  },
+
+  cena_15_b: {
+    img: "cena_15",
+    lines: [
+      { speaker: "roberto", text: "Última parada: vamos fechar a live na avenida central, e aguardar o pronunciamento." },
     ],
     next: "cena_16",
   },
 
   cena_16: {
-    img: "cena_16",
+    img: "cena_13",
     lines: [
       { speaker: "", text: "O metrô freia de repente. As luzes do vagão piscam três vezes." },
       { speaker: "roberto", text: "O que foi isso?" },
@@ -375,7 +531,7 @@ const SCENES = {
       { speaker: "", text: "Roberto abre a boca para perguntar o quê, mas então percebe. Por um instante, a cidade está calada." },
       { speaker: "", text: "As luzes dos prédios piscam. Telas desligam e voltam a brilhar." },
       { speaker: "juan", text: "Não é uma falha. Alguém tomou todas as telas da cidade ao mesmo tempo." },
-      { speaker: "roberto", if: "eco", text: "O Eco…" },
+      { speaker: "roberto", if: "eco", text: "..." },
     ],
     next: "cena_19",
   },
@@ -411,7 +567,7 @@ const SCENES = {
     img: "cena_22",
     lines: [
       { speaker: "", text: "Uma mulher deixa as compras caírem no chão. Um homem começa a rir. Outro cai de joelhos." },
-      { speaker: "", text: "Alguém começa a chorar. E as esferas continuam gravando." },
+      { speaker: "", text: "Alguém começa a chorar." },
     ],
     next: "cena_23",
   },
@@ -419,18 +575,15 @@ const SCENES = {
   cena_23: {
     img: "cena_23",
     lines: [
-      { speaker: "", text: "As duas esferas giram para os jovens, boquiabertos no meio da avenida." },
-      { speaker: "juan", text: "Roberto… a gente ainda está ao vivo." },
+      { speaker: "roberto", text: "Juan… a gente tá gravando isso?" },
       { speaker: "chat", text: "@lia_neon: isso é real???\n@zero.b: NÃO DESLIGA\n@marcos77: desliga e vai pra casa, sério" },
       { speaker: "roberto", if: "muralha", text: "“Foi feita para nos impedir de sair”… O Seu Elias sabia de alguma coisa." },
-      { speaker: "juan", if: "ponto_cego", text: "O ponto cego da praça. Alguém está apagando lugares do mapa. Talvez seja por isso." },
-      { speaker: "roberto", if: "espaco|desaparecidos", text: "As pessoas que sumiram… será que elas sabiam?" },
       { speaker: "juan", if: "transmissao", text: "O sinal que eu vi no boletim era este. Estava esperando a hora certa." },
-      { speaker: "roberto", text: "Juan, o que a gente faz?" },
+      { speaker: "juan", text: "Roberto, o que a gente faz?" },
     ],
     choices: [
       { label: "Continuar transmitindo e ir atrás da origem do sinal", to: "final_a", set: ["continuou"] },
-      { label: "Encerrar a live e tirar o Juan dali", to: "final_b" },
+      { label: "Encerrar a live e tirar o Roberto dali", to: "final_b" },
     ],
   },
 
@@ -438,10 +591,6 @@ const SCENES = {
     img: "cena_23",
     lines: [
       { speaker: "roberto", text: "Chat… a gente não vai desligar. Se alguém quer que a cidade inteira veja isso, a gente vai mostrar quem está por trás." },
-      { speaker: "juan", text: "Já estou rastreando a origem do sinal." },
-      { speaker: "", text: "Doze mil espectadores viram cem mil em menos de um minuto." },
-      { speaker: "eco", if: "eco|transmissao", text: "Vocês enxergam o que ninguém enxerga. Amanhã, procurem o ponto cego." },
-      { speaker: "", text: "E, em algum lugar da cidade, alguém também estava assistindo." },
     ],
     end: true,
     endTitle: "Fim do Capítulo 1 — A verdade não se esconde",
@@ -451,11 +600,6 @@ const SCENES = {
     img: "cena_23",
     lines: [
       { speaker: "roberto", text: "Gente… a gente vai encerrar por aqui. Fiquem em casa. Fiquem juntos." },
-      { speaker: "", text: "A luz da esfera se apaga." },
-      { speaker: "juan", text: "Você nunca encerrou uma live antes." },
-      { speaker: "roberto", text: "Eu nunca tive tanto medo de perder alguém antes." },
-      { speaker: "eco", if: "eco|transmissao", text: "Desligar não apaga o que vocês viram. Amanhã, procurem o ponto cego." },
-      { speaker: "", text: "Mas a esfera, mesmo apagada, continuava gravando." },
     ],
     end: true,
     endTitle: "Fim do Capítulo 1 — Fora do ar",
