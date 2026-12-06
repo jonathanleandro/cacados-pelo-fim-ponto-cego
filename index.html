@@ -60,6 +60,26 @@
     }
     #speaker:empty { display: none; }
     #text { white-space: pre-line; text-wrap: pretty; }
+    #box { transition: opacity .3s, border-color .3s; }
+
+    /* Narração: sem etiqueta, itálico e cor suave */
+    #box.narration #text { font-style: italic; color: #bdb9b1; }
+    /* Chat ao vivo: comentários em fonte monoespaçada */
+    #box.chat #text { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: .9em; line-height: 1.7; }
+    /* Eco: mensagem com tremor e deslocamento RGB */
+    #box.glitch { border-color: rgba(226,65,43,.6); }
+    #box.glitch #text { animation: glitch .55s steps(2, end) 1; }
+    @keyframes glitch {
+      0%   { transform: translate(0); text-shadow: 2px 0 #ff2a2a, -2px 0 #2af0ff; }
+      20%  { transform: translate(-2px, 1px); text-shadow: -3px 0 #ff2a2a, 3px 0 #2af0ff; }
+      40%  { transform: translate(2px, -1px); text-shadow: 3px 0 #ff2a2a, -3px 0 #2af0ff; }
+      60%  { transform: translate(-1px, 0); text-shadow: -2px 0 #ff2a2a, 2px 0 #2af0ff; }
+      80%  { transform: translate(1px, 1px); text-shadow: 1px 0 #ff2a2a, -1px 0 #2af0ff; }
+      100% { transform: translate(0); text-shadow: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #box.glitch #text { animation: none; text-shadow: 1px 0 #ff2a2a, -1px 0 #2af0ff; }
+    }
     #choices { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
     #choices:empty, #choices[hidden] { display: none; }
     .choice {
@@ -117,7 +137,19 @@
     .screen .btn:hover, .screen .btn:focus-visible { background: var(--fg); color: var(--bg); outline: none; }
     .screen .btn + .btn { margin-left: 10px; }
     .screen small { display: block; margin-top: 18px; color: var(--muted); font-size: 13px; }
-    #end { background: rgba(7,8,10,.9); }
+    #end { background: rgba(7,8,10,.9); overflow-y: auto; }
+    #end h2 { letter-spacing: .06em; font-size: clamp(22px, 4vw, 40px); max-width: 900px; margin-inline: auto; }
+    #clues { margin: 28px auto 0; max-width: 560px; text-align: left; }
+    #clues h3 {
+      font-family: "Bebas Neue", Impact, sans-serif; font-weight: 400; letter-spacing: .12em;
+      font-size: 22px; color: var(--gold); text-align: center;
+    }
+    #clues ul { list-style: none; padding: 0; margin-top: 10px; display: grid; gap: 6px; }
+    #clues li {
+      padding: 8px 12px; background: rgba(255,255,255,.05); border-left: 3px solid var(--gold);
+      font-size: 15px;
+    }
+    #clues li.missing { color: var(--muted); border-left-color: rgba(255,255,255,.15); font-style: italic; }
     #title .logo {
       display: block; margin: 0 auto 28px; pointer-events: none;
       width: min(80vw, 60vh * 1.27, 640px); height: auto;
@@ -135,9 +167,18 @@
     #menuBtn:hover { background: rgba(226,65,43,.6); }
 
     @media (max-width: 600px) {
-      #box { bottom: 12px; padding: 18px 16px 22px; min-height: 90px; }
+      #box { bottom: 12px; padding: 18px 14px 22px; min-height: 80px; font-size: 14px; line-height: 1.45; }
+      #box.top { top: 60px; }
       .screen .btn { padding: 12px 28px; }
       .screen .btn + .btn { margin: 12px 0 0; }
+    }
+    /* Celular deitado / telas baixas: caixa mais compacta para não cobrir os personagens */
+    @media (max-height: 480px) {
+      #box { bottom: 8px; padding: 14px 16px 16px; min-height: 0; font-size: 14px; line-height: 1.4; }
+      #box.top { top: 56px; }
+      .hint { bottom: 2px; font-size: 11px; }
+      #choices { margin-top: 8px; gap: 6px; }
+      .choice { padding: 8px 12px; }
     }
   </style>
 </head>
@@ -176,18 +217,20 @@
     <div>
       <h1>Fim</h1>
       <h2 id="eSub"></h2>
+      <div id="clues"></div>
       <button class="btn" id="restartBtn">Jogar de novo</button>
       <button class="btn" id="endMenuBtn">Menu</button>
       <small>Jogue de novo e experimente outras escolhas.</small>
     </div>
   </section>
 
-  <script src="story.js?v=4"></script>
+  <script src="story.js?v=5"></script>
   <script>
     const $ = (id) => document.getElementById(id);
-    const SAVE_KEY = "ponto-cego-save-v2";
+    const SAVE_KEY = "ponto-cego-save-v3";
     const imgs = [$("imgA"), $("imgB")];
-    let front = 0, current = null, trail = [];
+    // Estado: cena atual, índice da fala (entre as visíveis) e pistas obtidas
+    let front = 0, state = null, trail = [];
 
     const src = (name) => `img/${name}.webp`;
     const store = {
@@ -196,27 +239,41 @@
       clear() { try { localStorage.removeItem(SAVE_KEY); } catch {} },
     };
 
+    // Condição de uma fala: "pista", "!pista", "a|b" (qualquer uma), "a&b" (as duas)
+    function cond(expr, flags) {
+      if (!expr) return true;
+      if (expr.includes("|")) return expr.split("|").some(x => cond(x, flags));
+      if (expr.includes("&")) return expr.split("&").every(x => cond(x, flags));
+      return expr[0] === "!" ? !flags.includes(expr.slice(1)) : flags.includes(expr);
+    }
+    // Falas da cena que aparecem com as pistas atuais (aceita o formato antigo com "text")
+    function visibleLines(scene, flags) {
+      const s = SCENES[scene];
+      const lines = s.lines || [{ speaker: s.speaker || "", text: s.text || "" }];
+      return lines.filter(l => cond(l.if, flags));
+    }
+    const targetsOf = (s) => s.choices ? s.choices.map(c => c.to) : s.end ? [] : [s.next];
+
     // Distância de cada cena até o início, para a barra de progresso
     const depth = { [START]: 0 };
     for (const queue = [START]; queue.length;) {
-      const id = queue.shift(), s = SCENES[id];
-      for (const t of s.choices ? s.choices.map(c => c.to) : [s.next]) {
+      const id = queue.shift();
+      for (const t of targetsOf(SCENES[id])) {
         if (t && !(t in depth)) { depth[t] = depth[id] + 1; queue.push(t); }
       }
     }
     const maxDepth = Math.max(...Object.values(depth));
 
     function preload(id) {
-      const s = SCENES[id]; if (!s) return;
-      const targets = s.choices ? s.choices.map(c => c.to) : [s.next];
-      targets.filter(Boolean).forEach(t => { const i = new Image(); i.src = src(SCENES[t].img); });
+      targetsOf(SCENES[id]).filter(Boolean).forEach(t => { const i = new Image(); i.src = src(SCENES[t].img); });
     }
 
-    function show(id, push = true) {
-      const s = SCENES[id];
-      if (!s) { console.error("Cena não encontrada:", id); return; }
-      if (push && current) trail.push(current);
-      current = id;
+    // Mostra a fala `line` da cena `scene`; a imagem só troca quando a cena muda de imagem
+    function render(scene, line, flags, push = true) {
+      const s = SCENES[scene];
+      if (!s) { console.error("Cena não encontrada:", scene); return; }
+      if (push && state) trail.push({ ...state, flags: [...state.flags] });
+      state = { scene, line, flags: [...flags] };
 
       if (!imgs[front].src.endsWith(src(s.img))) {
         const back = imgs[1 - front];
@@ -228,24 +285,38 @@
         $("bg").src = src(s.img); $("bg").classList.add("on");
       }
 
-      $("box").classList.toggle("top", s.pos === "top");
-      $("speaker").textContent = s.speaker || "";
-      typeText(s.text || "");
+      const lines = visibleLines(scene, state.flags);
+      const L = lines[line] || { speaker: "", text: "" };
+      const who = CHARACTERS[L.speaker];
+      const box = $("box");
+      box.classList.toggle("top", (L.pos || s.pos) === "top");
+      box.classList.toggle("narration", !who);
+      box.classList.toggle("chat", who?.style === "chat");
+      box.classList.remove("glitch");
+      if (who?.style === "glitch") { void box.offsetWidth; box.classList.add("glitch"); }
+      box.style.borderLeftColor = who ? who.color : "";
+      $("speaker").textContent = who ? who.name : "";
+      $("speaker").style.background = who ? who.color : "";
+
+      // As escolhas só aparecem depois da última fala visível
       const ch = $("choices"); ch.innerHTML = ""; ch.hidden = true;
-      (s.choices || []).forEach((c, i) => {
-        const b = document.createElement("button");
-        b.className = "choice"; b.textContent = `${i + 1}. ${c.label}`;
-        b.onclick = (e) => { e.stopPropagation(); show(c.to); };
-        ch.appendChild(b);
-      });
-      const hasContent = s.text || s.choices;
-      $("box").classList.toggle("hidden", !hasContent);
+      if (line === lines.length - 1) {
+        (s.choices || []).forEach((c, i) => {
+          const b = document.createElement("button");
+          b.className = "choice"; b.textContent = `${i + 1}. ${c.label}`;
+          b.onclick = (e) => { e.stopPropagation(); choose(c); };
+          ch.appendChild(b);
+        });
+      }
+      box.classList.toggle("hidden", !L.text && !ch.children.length);
       $("hint").hidden = true;
+      typeText(L.text || "");
 
-      $("progress").style.width = ((depth[id] ?? maxDepth) + 1) / (maxDepth + 1) * 100 + "%";
+      const frac = lines.length ? line / lines.length : 0;
+      $("progress").style.width = ((depth[scene] ?? maxDepth) + frac + 1) / (maxDepth + 1) * 100 + "%";
 
-      store.set({ current, trail });
-      preload(id);
+      store.set({ ...state, trail });
+      preload(scene);
     }
 
     // Efeito de texto sendo digitado; ao terminar mostra as escolhas ou a dica
@@ -265,40 +336,79 @@
       clearInterval(typing); typing = null;
       if (typeText.full) $("text").textContent = typeText.full;
       typeText.full = "";
-      const s = SCENES[current];
-      $("choices").hidden = !s.choices;
-      $("hint").hidden = !!s.choices;
+      const hasChoices = $("choices").children.length > 0;
+      $("choices").hidden = !hasChoices;
+      $("hint").hidden = hasChoices;
+    }
+
+    const choicesOpen = () => !$("choices").hidden && $("choices").children.length > 0;
+    // Escolher liga as pistas da opção e vai para a primeira fala da cena de destino
+    function choose(c) {
+      const flags = [...new Set([...state.flags, ...(c.set || [])])];
+      render(c.to, 0, flags);
+    }
+
+    function showEnd() {
+      const s = SCENES[state.scene];
+      $("eSub").textContent = s.endTitle || STORY_SUBTITLE;
+      const keys = Object.keys(CLUES).filter(k => k !== "continuou");
+      const found = keys.filter(k => state.flags.includes(k));
+      const h = document.createElement("h3");
+      h.textContent = `Pistas descobertas: ${found.length} de ${keys.length}`;
+      const ul = document.createElement("ul");
+      keys.forEach(k => {
+        const li = document.createElement("li");
+        const got = found.includes(k);
+        li.textContent = got ? CLUES[k] : "??? — pista não encontrada";
+        if (!got) li.className = "missing";
+        ul.appendChild(li);
+      });
+      $("clues").replaceChildren(h, ul);
+      $("end").classList.remove("hidden");
+      store.clear();
     }
 
     function advance() {
       if (!$("title").classList.contains("hidden") || !$("end").classList.contains("hidden")) return;
       if (typing) return finishTyping();
-      const s = SCENES[current];
+      const s = SCENES[state.scene];
+      const lines = visibleLines(state.scene, state.flags);
+      if (state.line < lines.length - 1) return render(state.scene, state.line + 1, state.flags);
       if (s.choices) return;
-      if (s.end) { $("end").classList.remove("hidden"); store.clear(); return; }
-      show(s.next);
+      if (s.end) return showEnd();
+      render(s.next, 0, state.flags);
     }
+    // Voltar restaura a fala anterior, inclusive as pistas daquele momento
     function goBack() {
-      if (!$("end").classList.contains("hidden")) { $("end").classList.add("hidden"); return; }
-      if (trail.length) show(trail.pop(), false);
+      if (!$("end").classList.contains("hidden")) { $("end").classList.add("hidden"); store.set({ ...state, trail }); return; }
+      if (!trail.length) return;
+      const prev = trail.pop();
+      render(prev.scene, prev.line, prev.flags, false);
+    }
+    // Um save só vale se a cena existe e a fala está entre as visíveis
+    function validSave(v) {
+      return !!v && !!SCENES[v.scene] && Array.isArray(v.flags) && Number.isInteger(v.line)
+        && v.line >= 0 && v.line < visibleLines(v.scene, v.flags).length;
     }
     function start(fresh) {
       const saved = store.get();
       $("title").classList.add("hidden"); $("end").classList.add("hidden");
-      if (!fresh && saved && SCENES[saved.current]) { trail = saved.trail || []; show(saved.current, false); }
-      else { trail = []; current = null; show(START); }
+      state = null;
+      if (!fresh && validSave(saved)) {
+        trail = (saved.trail || []).filter(validSave);
+        render(saved.scene, saved.line, saved.flags, false);
+      } else { trail = []; render(START, 0, []); }
     }
 
     const inGame = () => $("title").classList.contains("hidden");
     function openMenu() {
-      $("continueBtn").hidden = !store.get();
+      $("continueBtn").hidden = !validSave(store.get());
       $("end").classList.add("hidden"); $("title").classList.remove("hidden");
       $("menuBtn").hidden = true;
     }
     const startGame = (fresh) => { start(fresh); $("menuBtn").hidden = false; };
 
-    $("eSub").textContent = STORY_SUBTITLE;
-    if (store.get()) $("continueBtn").hidden = false;
+    if (validSave(store.get())) $("continueBtn").hidden = false;
     $("menuBtn").hidden = true;
 
     $("startBtn").onclick = () => startGame(true);
@@ -337,8 +447,7 @@
       e.preventDefault();
       if (e.key === "ArrowLeft" || e.key === "Backspace") return goBack();
       if (e.key === "Escape") return openMenu();
-      const choices = SCENES[current]?.choices;
-      if (choices && /^[1-9]$/.test(e.key)) { const c = choices[+e.key - 1]; if (c) show(c.to); return; }
+      if (choicesOpen() && /^[1-9]$/.test(e.key)) { const c = SCENES[state.scene].choices[+e.key - 1]; if (c) choose(c); return; }
       advance();
     });
   </script>

@@ -3,10 +3,65 @@
 História interativa em imagens. Jogue em:
 **https://jonathanleandro.github.io/cacados-pelo-fim-ponto-cego/**
 
-## Como editar
+## Arquivos
 
-- **Ordem das cenas, textos e escolhas:** `story.js`
+- **Roteiro (cenas, falas, escolhas, personagens e pistas):** `story.js`
 - **Imagens:** pasta `img/` (formato `.webp`)
-- **Visual e funcionamento:** `index.html`
+- **Visual e motor do jogo:** `index.html`
 
-Controles: clique (qualquer botão do mouse), roda do mouse para baixo ou qualquer tecla avançam; roda para cima, `←` ou `Backspace` voltam; `1`–`9` escolhem; `Esc` ou o botão **Menu** voltam ao menu.
+## Formato do roteiro (`story.js`)
+
+Cada cena é **uma imagem** com uma **lista de falas** que aparecem uma de cada vez sobre ela:
+
+```js
+cena_x: {
+  img: "cena_x",                       // arquivo em img/ (sem .webp)
+  lines: [
+    { speaker: "roberto", text: "Fala do Roberto" },
+    { speaker: "",        text: "Narração (sem etiqueta de nome)" },
+    { speaker: "juan", if: "eco", text: "Só aparece com a pista 'eco'" },
+  ],
+  next: "cena_y",                                            // OU
+  choices: [{ label: "Opção", to: "cena_z", set: ["pista"] }], // OU
+  end: true, endTitle: "Fim do Capítulo 1 — ...",
+}
+```
+
+- **`speaker`** — chave do objeto `CHARACTERS`. `""` é narração (itálico, sem etiqueta).
+- **`text`** — a fala. Use `\n` para quebrar linha (no Chat ao vivo, cada linha é um comentário).
+- **`if`** — condição para a fala aparecer: `"pista"`, `"!pista"` (não tem), `"a|b"` (qualquer uma), `"a&b"` (as duas).
+- **`pos: "top"`** — mostra a caixa no alto da tela (na fala ou na cena inteira).
+- **`next`** — próxima cena depois da última fala.
+- **`choices`** — botões que aparecem depois da última fala. **`set`** liga pistas que mudam falas mais adiante.
+- **`end` / `endTitle`** — tela de fim e o título exibido nela.
+
+### `CHARACTERS`
+
+```js
+roberto: { name: "Roberto", color: "#f0a12b" },
+chat:    { name: "Chat ao vivo", color: "#b06cff", style: "chat" },   // fonte monoespaçada
+eco:     { name: "Eco", color: "#e2412b", style: "glitch" },          // efeito de interferência
+```
+
+`name` aparece na etiqueta, `color` pinta a etiqueta e a borda da caixa.
+
+### `CLUES`
+
+Pistas que as escolhas ligam (`set`) e as falas consultam (`if`). A tela de fim lista as pistas
+descobertas (todas, exceto `continuou`).
+
+## Controles
+
+Clique (qualquer botão do mouse), roda do mouse para baixo ou qualquer tecla avançam; roda para cima,
+`←` ou `Backspace` voltam (inclusive desfazendo as pistas de uma escolha); `1`–`9` escolhem;
+`Esc` ou o botão **Menu** voltam ao menu.
+
+## Validar o roteiro
+
+Fora desta pasta, no projeto, há `tools/validate-story.js`:
+
+```
+node tools/validate-story.js site/story.js site/img
+```
+
+Deve mostrar `caminhos: 16 { final_a: 8, final_b: 8 }` e terminar com `OK`.
