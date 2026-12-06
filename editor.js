@@ -209,7 +209,11 @@
   async function ghError(r) {
     let m = ""; try { m = (await r.json()).message || ""; } catch {}
     if (r.status === 401) return "token inválido ou expirado";
-    if (r.status === 403 || r.status === 404) return `sem permissão para gravar em ${REPO} (${m})`;
+    if (/not accessible by personal access token/i.test(m) || r.status === 403 || r.status === 404) {
+      return `o token não pode gravar em ${REPO}. Em github.com/settings/personal-access-tokens, abra o token, ` +
+        `confira se "${REPO.split("/")[1]}" está em Repository access e mude Permissions → Contents para ` +
+        `"Read and write"; depois clique em Update e tente de novo (${m})`;
+    }
     if (r.status === 409) return "o arquivo mudou no GitHub enquanto você editava; tente publicar de novo";
     return `erro ${r.status}: ${m}`;
   }
@@ -787,8 +791,10 @@
             const r = await gh("");
             if (!r.ok) throw new Error(await ghError(r));
             const repo = await r.json();
-            if (!repo.permissions?.push) throw new Error("o token não tem permissão de escrita neste repositório");
-            setStatus(`Conectado: pode publicar em ${repo.full_name}.`, "ok");
+            // Testa a gravação de verdade: cria um blob solto (não altera nenhum arquivo do site)
+            const w = await gh("/git/blobs", { method: "POST", body: JSON.stringify({ content: "teste do editor", encoding: "utf-8" }) });
+            if (!w.ok) throw new Error(await ghError(w));
+            setStatus(`Conectado: o token pode publicar em ${repo.full_name}.`, "ok");
           } catch (err) { setStatus("Conexão falhou: " + err.message, "err"); }
           renderPanel();
         } }, "Salvar e testar"),
