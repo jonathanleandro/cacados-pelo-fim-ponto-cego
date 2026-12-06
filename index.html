@@ -224,15 +224,19 @@
     </div>
   </section>
 
-  <script src="story.js?v=5"></script>
+  <script>document.write('<script src="story.js?t=' + Math.floor(Date.now() / 60000) + '"><\/script>');</script>
   <script>
     const $ = (id) => document.getElementById(id);
+    // Dados gerais do roteiro (o editor pode alterá-los ao vivo)
+    const STORY = { title: STORY_TITLE, subtitle: STORY_SUBTITLE, start: START };
+    // Imagens enviadas pelo editor que ainda não chegaram ao GitHub Pages
+    const IMG_OVERRIDES = {};
     const SAVE_KEY = "ponto-cego-save-v3";
     const imgs = [$("imgA"), $("imgB")];
     // Estado: cena atual, índice da fala (entre as visíveis) e pistas obtidas
     let front = 0, state = null, trail = [];
 
-    const src = (name) => `img/${name}.webp`;
+    const src = (name) => IMG_OVERRIDES[name] || `img/${name}.webp`;
     const store = {
       get() { try { return JSON.parse(localStorage.getItem(SAVE_KEY)); } catch { return null; } },
       set(v) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(v)); } catch {} },
@@ -249,23 +253,28 @@
     // Falas da cena que aparecem com as pistas atuais (aceita o formato antigo com "text")
     function visibleLines(scene, flags) {
       const s = SCENES[scene];
+      if (!s) return [];
       const lines = s.lines || [{ speaker: s.speaker || "", text: s.text || "" }];
       return lines.filter(l => cond(l.if, flags));
     }
-    const targetsOf = (s) => s.choices ? s.choices.map(c => c.to) : s.end ? [] : [s.next];
+    const targetsOf = (s) => !s ? [] : s.choices ? s.choices.map(c => c.to) : s.end ? [] : [s.next];
 
     // Distância de cada cena até o início, para a barra de progresso
-    const depth = { [START]: 0 };
-    for (const queue = [START]; queue.length;) {
-      const id = queue.shift();
-      for (const t of targetsOf(SCENES[id])) {
-        if (t && !(t in depth)) { depth[t] = depth[id] + 1; queue.push(t); }
+    let depth = {}, maxDepth = 0;
+    function computeDepth() {
+      depth = { [STORY.start]: 0 };
+      for (const queue = [STORY.start]; queue.length;) {
+        const id = queue.shift();
+        for (const t of targetsOf(SCENES[id])) {
+          if (t && SCENES[t] && !(t in depth)) { depth[t] = depth[id] + 1; queue.push(t); }
+        }
       }
+      maxDepth = Math.max(...Object.values(depth));
     }
-    const maxDepth = Math.max(...Object.values(depth));
+    computeDepth();
 
     function preload(id) {
-      targetsOf(SCENES[id]).filter(Boolean).forEach(t => { const i = new Image(); i.src = src(SCENES[t].img); });
+      targetsOf(SCENES[id]).filter(t => SCENES[t]).forEach(t => { const i = new Image(); i.src = src(SCENES[t].img); });
     }
 
     // Mostra a fala `line` da cena `scene`; a imagem só troca quando a cena muda de imagem
@@ -317,6 +326,7 @@
 
       store.set({ ...state, trail });
       preload(scene);
+      window.onStoryRender?.(state);
     }
 
     // Efeito de texto sendo digitado; ao terminar mostra as escolhas ou a dica
@@ -350,7 +360,7 @@
 
     function showEnd() {
       const s = SCENES[state.scene];
-      $("eSub").textContent = s.endTitle || STORY_SUBTITLE;
+      $("eSub").textContent = s.endTitle || STORY.subtitle;
       const keys = Object.keys(CLUES).filter(k => k !== "continuou");
       const found = keys.filter(k => state.flags.includes(k));
       const h = document.createElement("h3");
@@ -397,7 +407,7 @@
       if (!fresh && validSave(saved)) {
         trail = (saved.trail || []).filter(validSave);
         render(saved.scene, saved.line, saved.flags, false);
-      } else { trail = []; render(START, 0, []); }
+      } else { trail = []; render(STORY.start, 0, []); }
     }
 
     const inGame = () => $("title").classList.contains("hidden");
@@ -431,7 +441,7 @@
     // Roda do mouse: para baixo avança, para cima volta
     let wheelLock = 0;
     window.addEventListener("wheel", (e) => {
-      if (!inGame() || Math.abs(e.deltaY) < 4) return;
+      if (e.target.closest?.("#editor") || !inGame() || Math.abs(e.deltaY) < 4) return;
       e.preventDefault();
       const now = Date.now();
       if (now < wheelLock) return;
@@ -442,7 +452,7 @@
     // Teclado: ← / Backspace voltam, Esc abre o menu, 1–9 escolhem, qualquer outra tecla avança
     const IGNORED = new Set(["Shift", "Control", "Alt", "Meta", "AltGraph", "CapsLock", "Tab", "ContextMenu"]);
     document.addEventListener("keydown", (e) => {
-      if (!inGame() || e.repeat) return;
+      if (e.target.closest?.("#editor, input, textarea, select") || !inGame() || e.repeat) return;
       if (e.ctrlKey || e.metaKey || e.altKey || IGNORED.has(e.key) || /^F\d+$/.test(e.key)) return;
       e.preventDefault();
       if (e.key === "ArrowLeft" || e.key === "Backspace") return goBack();
@@ -450,6 +460,16 @@
       if (choicesOpen() && /^[1-9]$/.test(e.key)) { const c = SCENES[state.scene].choices[+e.key - 1]; if (c) choose(c); return; }
       advance();
     });
+
+    // Modo de edição: abra o site com ?editar no endereço
+    if (new URLSearchParams(location.search).has("editar")) {
+      const v = Date.now();
+      const css = document.createElement("link");
+      css.rel = "stylesheet"; css.href = `editor.css?v=${v}`;
+      const js = document.createElement("script");
+      js.src = `editor.js?v=${v}`;
+      document.head.append(css); document.body.append(js);
+    }
   </script>
 </body>
 </html>

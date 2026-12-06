@@ -1,0 +1,121 @@
+/* =====================================================================
+   EDITOR — painel lateral aberto com ?editar
+   ===================================================================== */
+body.editing { --ed-w: 460px; }
+body.editing.ed-collapsed { --ed-w: 0px; }
+body.editing #stage,
+body.editing .screen { right: var(--ed-w); }
+body.editing #controls { right: calc(var(--ed-w) + 12px); }
+body.editing #progress { max-width: calc(100% - var(--ed-w)); }
+
+#editor {
+  --ed-bg: #121416;
+  --ed-panel: #1a1d20;
+  --ed-line: #2a2e33;
+  --ed-fg: #e9e6df;
+  --ed-muted: #8f8b84;
+  --ed-gold: #f0a12b;
+  --ed-red: #ff6b5a;
+  --ed-green: #5fd0b0;
+  position: fixed; top: 0; right: 0; bottom: 0; width: var(--ed-w); z-index: 50;
+  display: flex; flex-direction: column;
+  background: var(--ed-bg); color: var(--ed-fg); border-left: 1px solid var(--ed-line);
+  font: 14px/1.45 Inter, system-ui, sans-serif; user-select: text;
+}
+body.ed-collapsed #editor { width: 0; border: 0; }
+body.ed-collapsed #editor > :not(.ed-reopen) { display: none; }
+#editor .ed-reopen {
+  position: fixed; right: 0; top: 50%; transform: translateY(-50%);
+  writing-mode: vertical-rl; padding: 14px 8px; border-radius: 6px 0 0 6px;
+  background: var(--ed-gold); color: #111; border: 0; font-weight: 700; letter-spacing: .1em;
+}
+body:not(.ed-collapsed) #editor .ed-reopen { display: none; }
+
+#editor * { box-sizing: border-box; }
+#editor button, #editor input, #editor select, #editor textarea { font: inherit; color: inherit; }
+#editor button {
+  cursor: pointer; padding: 6px 10px; border-radius: 6px;
+  background: #24282d; border: 1px solid var(--ed-line);
+}
+#editor button:hover { border-color: var(--ed-gold); }
+#editor button.primary { background: var(--ed-gold); color: #111; border-color: var(--ed-gold); font-weight: 600; }
+#editor button.danger:hover { border-color: var(--ed-red); color: var(--ed-red); }
+#editor button.icon { padding: 4px 8px; min-width: 30px; }
+#editor button:disabled { opacity: .4; cursor: default; }
+#editor input, #editor select, #editor textarea {
+  width: 100%; padding: 7px 9px; border-radius: 6px;
+  background: #0d0f10; border: 1px solid var(--ed-line);
+}
+#editor input:focus, #editor select:focus, #editor textarea:focus { outline: none; border-color: var(--ed-gold); }
+#editor textarea { resize: vertical; min-height: 64px; line-height: 1.45; }
+#editor input[type=color] { width: 42px; height: 34px; padding: 2px; }
+#editor input[type=checkbox] { width: auto; }
+#editor label { display: block; font-size: 12px; color: var(--ed-muted); margin: 10px 0 4px; }
+#editor small, #editor .muted { color: var(--ed-muted); font-size: 12px; }
+#editor a { color: var(--ed-gold); }
+#editor h3 {
+  margin: 18px 0 8px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--ed-gold);
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+
+/* Cabeçalho e abas */
+#editor .ed-head { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--ed-line); }
+#editor .ed-head strong { font-size: 16px; letter-spacing: .04em; }
+#editor .ed-head .grow { flex: 1; }
+#editor .ed-status { padding: 6px 14px; font-size: 12px; color: var(--ed-muted); border-bottom: 1px solid var(--ed-line); min-height: 30px; }
+#editor .ed-status.ok { color: var(--ed-green); }
+#editor .ed-status.err { color: var(--ed-red); }
+#editor .ed-tabs { display: flex; border-bottom: 1px solid var(--ed-line); overflow-x: auto; }
+#editor .ed-tabs button {
+  flex: 1; border: 0; border-radius: 0; background: none; padding: 10px 6px; color: var(--ed-muted);
+  border-bottom: 2px solid transparent; white-space: nowrap;
+}
+#editor .ed-tabs button.on { color: var(--ed-fg); border-bottom-color: var(--ed-gold); }
+#editor .ed-body { flex: 1; overflow-y: auto; padding: 4px 14px 40px; }
+
+/* Linhas utilitárias */
+#editor .row { display: flex; gap: 6px; align-items: center; }
+#editor .row > .grow { flex: 1; min-width: 0; }
+#editor .wrap { flex-wrap: wrap; }
+
+/* Imagem da cena */
+#editor .ed-thumb { width: 100%; max-height: 150px; aspect-ratio: 16/9; object-fit: cover; border-radius: 6px; border: 1px solid var(--ed-line); margin-top: 6px; background: #000; }
+
+/* Pistas de teste */
+#editor .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+#editor .chip {
+  padding: 3px 10px; border-radius: 999px; font-size: 12px; background: #0d0f10; border: 1px solid var(--ed-line); color: var(--ed-muted);
+}
+#editor .chip.on { background: rgba(240,161,43,.16); border-color: var(--ed-gold); color: var(--ed-fg); }
+
+/* Cartões de fala / escolha / personagem / pista */
+#editor .card {
+  background: var(--ed-panel); border: 1px solid var(--ed-line); border-left: 3px solid var(--ed-line);
+  border-radius: 8px; padding: 10px; margin-bottom: 8px;
+}
+#editor .card.current { border-color: var(--ed-gold); box-shadow: 0 0 0 1px var(--ed-gold) inset; }
+#editor .card.off { opacity: .55; }
+#editor .card .num { font-size: 12px; color: var(--ed-muted); width: 22px; text-align: right; }
+#editor .card textarea { margin-top: 8px; }
+#editor .card .cond { margin-top: 6px; }
+#editor .card .cond input { font-size: 12px; padding: 5px 8px; }
+#editor .card .note { font-size: 11px; color: var(--ed-muted); margin-top: 4px; }
+#editor .add { width: 100%; border-style: dashed !important; color: var(--ed-muted); }
+
+/* Seletor do tipo de final da cena */
+#editor .seg { display: flex; border: 1px solid var(--ed-line); border-radius: 6px; overflow: hidden; }
+#editor .seg button { flex: 1; border: 0; border-radius: 0; background: #0d0f10; color: var(--ed-muted); }
+#editor .seg button.on { background: rgba(240,161,43,.18); color: var(--ed-fg); }
+
+/* Resultado da verificação */
+#editor .issues { list-style: none; padding: 0; margin: 6px 0 0; display: grid; gap: 4px; }
+#editor .issues li { padding: 6px 8px; border-radius: 6px; background: var(--ed-panel); font-size: 12px; cursor: pointer; border-left: 3px solid var(--ed-red); }
+#editor .issues li.warn { border-left-color: var(--ed-gold); }
+#editor .issues li:hover { background: #22262a; }
+
+#editor .refs a { cursor: pointer; margin-right: 8px; }
+
+@media (max-width: 900px) {
+  body.editing { --ed-w: 100vw; }
+  body.editing.ed-collapsed { --ed-w: 0px; }
+}

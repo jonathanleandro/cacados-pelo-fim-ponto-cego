@@ -3,11 +3,27 @@
 História interativa em imagens. Jogue em:
 **https://jonathanleandro.github.io/cacados-pelo-fim-ponto-cego/**
 
+## Editor
+
+Abra **https://jonathanleandro.github.io/cacados-pelo-fim-ponto-cego/?editar** para editar tudo
+dentro do próprio jogo: falas, quem fala, condições, cenas (criar, duplicar, excluir, renomear,
+trocar imagem ou enviar imagem nova), escolhas e as pistas que elas ligam, personagens, pistas
+e a cena inicial. As mudanças aparecem no jogo na hora e ficam salvas como rascunho no navegador.
+
+- **Publicar:** na aba Publicar, conecte um token do GitHub (fine-grained, só este repositório,
+  permissão *Contents: Read and write*) e clique em **Publicar no GitHub**. O site atualiza em ~1 minuto.
+- **Sem token:** use **Baixar story.js** e substitua o arquivo no repositório.
+- **Verificar roteiro** (aba Geral) aponta links quebrados, imagens faltando, pistas inexistentes
+  e conta todos os caminhos possíveis.
+
+O editor regrava o `story.js` inteiro; os comentários de seção do arquivo não são preservados.
+
 ## Arquivos
 
 - **Roteiro (cenas, falas, escolhas, personagens e pistas):** `story.js`
 - **Imagens:** pasta `img/` (formato `.webp`)
 - **Visual e motor do jogo:** `index.html`
+- **Editor (carregado só com `?editar`):** `editor.js` e `editor.css`
 
 ## Formato do roteiro (`story.js`)
 
