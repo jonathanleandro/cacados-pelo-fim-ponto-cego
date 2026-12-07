@@ -144,7 +144,7 @@ const SCENES = {
   },
 
   escolha_a1_1_b_b_b: {
-    img: "escolha_a1_1",
+    img: "escolha_a1_1x",
     lines: [
       { speaker: "velho", text: "Já fez." },
     ],
@@ -169,7 +169,7 @@ const SCENES = {
   },
 
   escolha_a1_2: {
-    img: "escolha_a1_2",
+    img: "escolha_a1_2x",
     lines: [
       { speaker: "", text: "O homem ergue os olhos e passa a encarar a dupla" },
       { speaker: "velho", text: "Ela não foi feita para nos proteger." },
@@ -193,7 +193,7 @@ const SCENES = {
   },
 
   escolha_a1_2_b_b: {
-    img: "escolha_a1_2",
+    img: "escolha_a1_2x",
     lines: [
       { speaker: "velho", text: "Mas se o derrotamos como o governo disso, por qual motivo eles iriam retornar?" },
       { speaker: "", text: "Uma sirene ressoa entre os prédios. Policias e bombeiros cortam as ruas em um zumbido." },
@@ -203,7 +203,7 @@ const SCENES = {
   },
 
   escolha_a2_1: {
-    img: "escolha_a2_1",
+    img: "escolha_a2_1x",
     lines: [
       { speaker: "", text: "O cachorro caramelo que brinca com a própria cauda no meio do gramado para assim que a dupla se aproxima." },
     ],
@@ -219,7 +219,7 @@ const SCENES = {
   },
 
   escolha_a2_1_b_b: {
-    img: "escolha_a2_1",
+    img: "escolha_a2_1x",
     lines: [
       { speaker: "", text: "O cachorro inclina a cabeça." },
       { speaker: "", text: "Roberto se agacha devagar e tira do bolso meia barra de proteína." },
@@ -290,7 +290,7 @@ const SCENES = {
   },
 
   escolha_b1: {
-    img: "escolha_b1",
+    img: "escolha_b1x",
     lines: [
       { speaker: "vendedora", text: "Atrás da bancada está uma mulher de uns quarenta anos. Ela para de organizar as frutas assim que vê a dupla." },
     ],
@@ -306,7 +306,7 @@ const SCENES = {
   },
 
   escolha_b1_b_b: {
-    img: "escolha_b1",
+    img: "escolha_b1x",
     lines: [
       { speaker: "", text: "Ela solta uma risada." },
       { speaker: "vendedora", text: "Claro que acredito." },
@@ -326,7 +326,7 @@ const SCENES = {
   },
 
   escolha_b1_b_b_b_b: {
-    img: "escolha_b1",
+    img: "escolha_b1x",
     lines: [
       { speaker: "", text: "A mulher revira os olhos." },
       { speaker: "vendedora", text: "Pra quê? Eles já escutam tudo mesmo." },
@@ -337,7 +337,7 @@ const SCENES = {
   },
 
   escolha_b2: {
-    img: "escolha_b2",
+    img: "escolha_b2x",
     lines: [
       { speaker: "", text: "O homem atrás da barraca não sorri. A única luz forte vem do painel às suas costas." },
       { speaker: "vendedor_2", text: "Vazem daqui." },
@@ -354,7 +354,7 @@ const SCENES = {
   },
 
   escolha_b2_b_b: {
-    img: "escolha_b2",
+    img: "escolha_b2x",
     lines: [
       { speaker: "vendedor_2", text: "Opinião dá problema. Vocês são o que, jornalistas?" },
       { speaker: "roberto", text: "Quase isso..." },
@@ -408,7 +408,7 @@ const SCENES = {
   },
 
   escolha_c1_b_2: {
-    img: "escolha_c1",
+    img: "escolha_c1x",
     lines: [
       { speaker: "", text: "Juan move os dedos no ar. Na transmissão, o rosto do garoto vira uma sombra escura, sem traços." },
     ],
@@ -424,7 +424,7 @@ const SCENES = {
   },
 
   escolha_c1_b_b: {
-    img: "escolha_c1",
+    img: "escolha_c1x",
     lines: [
       { speaker: "", text: "O garoto hesita. Olha em volta antes de responder." },
       { speaker: "estudante", text: "Eu penso… que seria melhor se todos vivessem no espaço." },
@@ -446,7 +446,7 @@ const SCENES = {
   },
 
   escolha_c2: {
-    img: "escolha_c2",
+    img: "escolha_c2x",
     lines: [
       { speaker: "redeneo", text: "Boa noite, cidadãos de Neo-América. Aqui é Vanessa Vasques com as notícias." },
       { speaker: "", text: "Primeira notícia: o Prefeito reafirma que os chamados “vazamentos” são falsificações produzidas por um hacker criminoso interessado em espalhar o pânico." },
