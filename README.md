@@ -7,7 +7,7 @@ História interativa em imagens. Jogue em:
 
 Abra **https://jonathanleandro.github.io/cacados-pelo-fim-ponto-cego/?editar** para editar tudo
 dentro do próprio jogo: falas, quem fala, condições, cenas (criar, duplicar, excluir, renomear,
-trocar imagem ou enviar imagem nova), escolhas e as pistas que elas ligam, personagens, pistas
+trocar imagem ou enviar imagem nova), escolhas, personagens, pistas, marcas de decisão
 e a cena inicial. As mudanças aparecem no jogo na hora e ficam salvas como rascunho no navegador.
 
 - **Publicar:** na aba Publicar, conecte um token do GitHub (fine-grained, só este repositório,
@@ -35,10 +35,11 @@ cena_x: {
   lines: [
     { speaker: "roberto", text: "Fala do Roberto" },
     { speaker: "",        text: "Narração (sem etiqueta de nome)" },
-    { speaker: "juan", if: "eco", text: "Só aparece com a pista 'eco'" },
+    { speaker: "juan", clue: "muralha", text: "Fala que revela a pista 'muralha'" },
+    { speaker: "juan", if: "muralha", text: "Só aparece com a pista 'muralha'" },
   ],
   next: "cena_y",                                            // OU
-  choices: [{ label: "Opção", to: "cena_z", set: ["pista"] }], // OU
+  choices: [{ label: "Opção", to: "cena_z", set: ["marca"] }], // OU
   end: true, endTitle: "Fim do Capítulo 1 — ...",
 }
 ```
@@ -47,10 +48,12 @@ cena_x: {
 - **`name`** — (opcional) outro nome na etiqueta só nesta fala, mantendo a cor do personagem.
   No editor: campo **Nome** de cada fala; marque **só nesta fala** para não mudar o personagem inteiro.
 - **`text`** — a fala. Use `\n` para quebrar linha (no Chat ao vivo, cada linha é um comentário).
-- **`if`** — condição para a fala aparecer: `"pista"`, `"!pista"` (não tem), `"a|b"` (qualquer uma), `"a&b"` (as duas).
+- **`clue`** — pista revelada quando esta fala aparece (aviso na tela + caderno de pistas).
+- **`if`** — condição para a fala aparecer, com pistas ou marcas: `"x"`, `"!x"` (não tem), `"a|b"` (qualquer uma), `"a&b"` (as duas).
+  Uma cena em que nenhuma fala aparece (só falas condicionais) é pulada.
 - **`pos: "top"`** — mostra a caixa no alto da tela (na fala ou na cena inteira).
 - **`next`** — próxima cena depois da última fala.
-- **`choices`** — botões que aparecem depois da última fala. **`set`** liga pistas que mudam falas mais adiante.
+- **`choices`** — botões que aparecem depois da última fala. **`set`** liga marcas de decisão (`FLAGS`).
 - **`end` / `endTitle`** — tela de fim e o título exibido nela.
 
 ### `CHARACTERS`
@@ -63,16 +66,27 @@ eco:     { name: "Eco", color: "#e2412b", style: "glitch" },          // efeito 
 
 `name` aparece na etiqueta, `color` pinta a etiqueta e a borda da caixa.
 
-### `CLUES`
+### Pistas (`CLUES`) e marcas de decisão (`FLAGS`)
 
-Pistas que as escolhas ligam (`set`) e as falas consultam (`if`). A tela de fim lista as pistas
-descobertas (todas, exceto `continuou`).
+```js
+const CLUES = {
+  muralha: { name: "A muralha é uma gaiola", text: "O velho do tabuleiro ajudou a erguer a muralha…" },
+};
+const FLAGS = {
+  continuou: "O jogador decidiu continuar a live no final",
+};
+```
+
+- **Pistas** são descobertas nas falas (`clue`). O jogador vê o aviso "Pista descoberta", pode abrir o
+  **caderno de pistas** (botão 🔎 ou tecla `P`) e, no fim, a lista com quantas encontrou.
+- **Marcas** são ligadas pelas escolhas (`set`) e só servem para condições; o jogador não as vê.
+- Voltar (←) desfaz pistas e marcas obtidas depois daquele ponto.
 
 ## Controles
 
 Clique (qualquer botão do mouse), roda do mouse para baixo ou qualquer tecla avançam; roda para cima,
 `←` ou `Backspace` voltam (inclusive desfazendo as pistas de uma escolha); `1`–`9` escolhem;
-`Esc` ou o botão **Menu** voltam ao menu.
+`P` ou o botão 🔎 abrem o caderno de pistas; `Esc` ou o botão **Menu** voltam ao menu.
 
 ## Validar o roteiro
 
@@ -82,4 +96,5 @@ Fora desta pasta, no projeto, há `tools/validate-story.js`:
 node tools/validate-story.js site/story.js site/img
 ```
 
-Deve mostrar `caminhos: 16 { final_a: 8, final_b: 8 }` e terminar com `OK`.
+Mostra os caminhos possíveis, quantas pistas cada partida encontra, avisos e termina com `OK`
+se não houver erros. A mesma verificação existe no editor (aba Geral → Verificar roteiro).

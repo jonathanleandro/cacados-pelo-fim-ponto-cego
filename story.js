@@ -4,13 +4,14 @@
 //
 //  Cada cena (uma imagem) tem:
 //    img:     nome do arquivo em /img (sem .webp)
-//    lines:   lista de falas { speaker, text, name?, if?, pos? }
+//    lines:   lista de falas { speaker, text, name?, clue?, if?, pos? }
 //               speaker: chave de CHARACTERS ("" = narração)
 //               name:    nome na etiqueta só nesta fala (opcional)
-//               if:      "pista", "!pista", "a|b" (qualquer uma), "a&b" (as duas)
+//               clue:    pista revelada quando esta fala aparece (chave de CLUES)
+//               if:      só aparece com a pista/marca: "x", "!x" (sem), "a|b" (qualquer), "a&b" (as duas)
 //               pos:     "top" para a caixa no alto da tela
 //    next:    próxima cena (depois da última fala)
-//    choices: [{ label, to, set? }] — set: pistas que a escolha liga
+//    choices: [{ label, to, set? }] — set: marcas de decisão que a escolha liga
 //    end:     true → tela de fim; endTitle: texto da tela de fim
 // =====================================================================
 
@@ -41,15 +42,20 @@ const CHARACTERS = {
   passageira: { name: "Passageira", color: "#9fc3ff" },
 };
 
-// Pistas que as escolhas podem ligar (usadas em "if" e em "set")
+// Pistas: descobertas nas falas (clue) e listadas no caderno e na tela de fim
 const CLUES = {
-  muralha: "Seu Elias: a muralha foi feita para impedir a saída",
-  ponto_cego: "Um trecho da praça que nenhuma câmera enxerga",
-  desaparecidos: "Dona Marta: pessoas somem toda semana",
-  eco: "Bruno: o hacker se chama Eco",
-  espaco: "O estudante e o professor que não voltou",
-  transmissao: "Alguém infiltrado na transmissão oficial",
-  continuou: "A live não foi encerrada",
+  muralha: { name: "A muralha é uma gaiola", text: "O velho do tabuleiro ajudou a erguer a muralha: ela não foi feita para proteger, e sim para impedir a saída." },
+  desaparecidos: { name: "Gente que some", text: "A vendedora de frutas: todo dia alguém desaparece do trabalho. A vizinha dela sumiu e a casa foi esvaziada no mesmo dia." },
+  base_militar: { name: "Escoltas para a base militar", text: "O vendedor de legumes: um amigo policial escolta pessoas para a base militar, sem explicação dos superiores." },
+  professor: { name: "O professor que sumiu", text: "O estudante: o professor dizia que antes da muralha dava pra ver o mar. Na semana seguinte, não voltou para a escola." },
+  alexia: { name: "Alexia Dias Ferreira", text: "A filha do conselheiro preso por vazar documentos está desaparecida." },
+  realocacao: { name: "Realocação para lugar nenhum", text: "Dez mil pessoas foram \"realocadas\" para novas áreas, mas não existe bairro novo no mapa há três anos." },
+  transmissao: { name: "Sinal infiltrado", text: "A imagem do boletim oficial estava meio segundo atrasada: alguém entrou por baixo da transmissão." },
+};
+
+// Marcas de decisão: ligadas pelas escolhas (set), valem nas condições (if), não são pistas
+const FLAGS = {
+  continuou: "O jogador decidiu continuar a live no final",
 };
 
 const SCENES = {
@@ -114,8 +120,8 @@ const SCENES = {
       { speaker: "roberto", text: "Chat, vocês decidem. Quem a gente segue?" },
     ],
     choices: [
-      { label: "Entrevistar o senhor com o tabuleiro", to: "escolha_a1_1", set: ["muralha"] },
-      { label: "Entrevistar o cachorro caramelo", to: "escolha_a2_1", set: ["ponto_cego"] },
+      { label: "Entrevistar o senhor com o tabuleiro", to: "escolha_a1_1" },
+      { label: "Entrevistar o cachorro caramelo", to: "escolha_a2_1" },
     ],
   },
 
@@ -174,7 +180,7 @@ const SCENES = {
       { speaker: "", text: "O homem ergue os olhos e passa a encarar a dupla" },
       { speaker: "velho", text: "Ela não foi feita para nos proteger." },
       { speaker: "roberto", text: "Não?" },
-      { speaker: "velho", text: "Foi feita para nos impedir de sair." },
+      { speaker: "velho", clue: "muralha", text: "Foi feita para nos impedir de sair." },
       { speaker: "", text: "O silêncio se instala na transmissão. Até os comentários diminuem por alguns instantes." },
       { speaker: "velho", text: "Eu ajudei a levantar aquela parede, garoto. A gente achava que que estava construindo um escudo. Mas na verdade é uma gaiola elegante." },
       { speaker: "elias", text: "E você, menino dos olhos de vidro… já tentou olhar para o outro lado dela?" },
@@ -284,8 +290,8 @@ const SCENES = {
       { speaker: "roberto", text: "E então, quem vai ser?" },
     ],
     choices: [
-      { label: "Entrevistar a mulher das frutas", to: "escolha_b1", set: ["desaparecidos"] },
-      { label: "Abordar o homem dos legumes", to: "escolha_b2", set: ["eco"] },
+      { label: "Entrevistar a mulher das frutas", to: "escolha_b1" },
+      { label: "Abordar o homem dos legumes", to: "escolha_b2" },
     ],
   },
 
@@ -330,7 +336,7 @@ const SCENES = {
     lines: [
       { speaker: "", text: "A mulher revira os olhos." },
       { speaker: "vendedora", text: "Pra quê? Eles já escutam tudo mesmo." },
-      { speaker: "vendedora", text: "Minha vizinha sumiu na terça. No mesmo dia esvaziaram a casa dela. Nem o peixinho dourado ficou para trás." },
+      { speaker: "vendedora", clue: "desaparecidos", text: "Minha vizinha sumiu na terça. No mesmo dia esvaziaram a casa dela. Nem o peixinho dourado ficou para trás." },
       { speaker: "vendedora", text: "Guardem minhas palavras meninos. Antes que eu também desapareça." },
     ],
     next: "cena_10",
@@ -359,7 +365,7 @@ const SCENES = {
       { speaker: "vendedor_2", text: "Opinião dá problema. Vocês são o que, jornalistas?" },
       { speaker: "roberto", text: "Quase isso..." },
       { speaker: "", text: "Ele se inclina sobre as caixas e baixa a voz, falando direto para Juan." },
-      { speaker: "vendedor_2", text: "Tenho um amigo na polícia. Ele tem escoltado pessoas para a base militar. Sempre que questiona ao superior, o mandam apenas seguir as ordens." },
+      { speaker: "vendedor_2", clue: "base_militar", text: "Tenho um amigo na polícia. Ele tem escoltado pessoas para a base militar. Sempre que questiona ao superior, o mandam apenas seguir as ordens." },
       { speaker: "roberto", text: "Quem são essas pessoas? Poderia nos dar mais detalhes?" },
       { speaker: "vendedor_2", text: "Já falei demais. Agora levem uma maçã e saiam da minha barraca." },
     ],
@@ -370,7 +376,7 @@ const SCENES = {
     img: "cena_11",
     lines: [
       { speaker: "roberto", if: "desaparecidos", text: "Uma vizinha que some e uma casa esvaziada no mesmo dia. Chat, guardem essa informação." },
-      { speaker: "roberto", if: "eco", text: "Uma maça por informação. Chat, essa noite promete. Próxima parada, estação central!" },
+      { speaker: "roberto", if: "base_militar", text: "Uma maça por informação. Chat, essa noite promete. Próxima parada, estação central!" },
     ],
     next: "cena_12",
   },
@@ -392,8 +398,8 @@ const SCENES = {
       { speaker: "roberto", text: "Tem um estudante perto da porta que não para de encarar. Mas a tela do teto vai entrar com um boletim oficial em dez segundos. O que acham?" },
     ],
     choices: [
-      { label: "Fazer uma pergunta ao estudante", to: "escolha_c1", set: ["espaco"] },
-      { label: "Gravar o boletim oficial na tela", to: "escolha_c2", set: ["transmissao"] },
+      { label: "Fazer uma pergunta ao estudante", to: "escolha_c1" },
+      { label: "Gravar o boletim oficial na tela", to: "escolha_c2" },
     ],
   },
 
@@ -432,7 +438,7 @@ const SCENES = {
       { speaker: "estudante", text: "Porque ninguém mais parece feliz em morar aqui na cidade." },
       { speaker: "", text: "O vagão mergulha em silêncio." },
       { speaker: "estudante", text: "Foi o meu professor que falou isso. Ele dizia que antes da muralha dava pra ver o mar daqui." },
-      { speaker: "estudante", text: "Na semana seguinte, ele não voltou pra escola." },
+      { speaker: "estudante", clue: "professor", text: "Na semana seguinte, ele não voltou pra escola." },
     ],
     next: "escolha_c1_b_b_b",
   },
@@ -454,12 +460,12 @@ const SCENES = {
       { speaker: "passageiro", text: "É mais fácil capturar um alien." },
       { speaker: "redeneo", text: "O julgamento do conselheiro da cidade Yan Dias Ferreira por conspiração governamental foi adiado para a próxima semana." },
       { speaker: "redeneo", text: "Segundo as informações, Ferreira repassava documentos sigilosos a grupos criminosos e é apontado como uma das fontes dos falsos vazamentos.\n" },
-      { speaker: "", text: "A filha do conselheiro, Alexia Dias Ferreira, de vinte e quatro anos, continua desaparecida." },
+      { speaker: "", clue: "alexia", text: "A filha do conselheiro, Alexia Dias Ferreira, de vinte e quatro anos, continua desaparecida." },
       { speaker: "redeneo", text: "Qualquer informação sobre o paradeiro dela deve ser enviada aos canais oficiais." },
       { speaker: "passageira", text: "Primeiro pessoas desaparecem, agora um dos fundadores da cidade é preso. O que está acontecendo nesta cidade?" },
       { speaker: "passageiro", text: "Tão dizendo nas redes que vai haver um pronunciamento sobre os eventos." },
       { speaker: "redeneo", text: "Próxima notícia: o Programa de Realocação Voluntária ultrapassou dez mil participantes este ano. Famílias inteiras já foram transferidas para novas áreas habitacionais." },
-      { speaker: "passageiro", text: "Novas áreas onde? Não tem nenhum bairro novo no mapa da cidade há três anos." },
+      { speaker: "passageiro", clue: "realocacao", text: "Novas áreas onde? Não tem nenhum bairro novo no mapa da cidade há três anos." },
       { speaker: "redeneo", text: "Na sequência, a muralha recebeu mais dois quilômetros de reforço na face norte. A administração lembra que o contato com os não cadastrado deve ser evitado para sua segurança." },
     ],
     next: "escolha_c2_b",
@@ -470,7 +476,7 @@ const SCENES = {
     lines: [
       { speaker: "juan", text: "A imagem dela está atrasada." },
       { speaker: "roberto", text: "Atrasada?" },
-      { speaker: "juan", text: "Meio segundo. Tem alguma coisa entrando por baixo da transmissão. Como se alguém estivesse esperando a hora certa." },
+      { speaker: "juan", clue: "transmissao", text: "Meio segundo. Tem alguma coisa entrando por baixo da transmissão. Como se alguém estivesse esperando a hora certa." },
       { speaker: "", text: "Por um instante, a apresentadora congela. A tela pisca em vermelho e volta ao normal." },
     ],
     next: "cena_14",
@@ -487,8 +493,8 @@ const SCENES = {
   cena_15: {
     img: "cena_15",
     lines: [
-      { speaker: "roberto", if: "espaco", text: "Aquele garoto não estava brincando, Juan. O professor dele sumiu." },
-      { speaker: "juan", if: "espaco&desaparecidos", text: "Igual à vizinha da Dona Marta." },
+      { speaker: "roberto", if: "professor", text: "Aquele garoto não estava brincando, Juan. O professor dele sumiu." },
+      { speaker: "juan", if: "professor&desaparecidos", text: "Igual à vizinha da vendedora de frutas." },
       { speaker: "juan", text: "A situação só fica mais estranha." },
       { speaker: "roberto", if: "transmissao", text: "Grande pronunciamento, revelação sobre os desaparecimentos, tem como essa noite ficar melhor?" },
       { speaker: "juan", if: "transmissao", text: "Espero que melhor seja que tudo seja um mal entendido." },
@@ -531,7 +537,7 @@ const SCENES = {
       { speaker: "", text: "Roberto abre a boca para perguntar o quê, mas então percebe. Por um instante, a cidade está calada." },
       { speaker: "", text: "As luzes dos prédios piscam. Telas desligam e voltam a brilhar." },
       { speaker: "juan", text: "Não é uma falha. Alguém tomou todas as telas da cidade ao mesmo tempo." },
-      { speaker: "roberto", if: "eco", text: "..." },
+      { speaker: "roberto", if: "base_militar", text: "..." },
     ],
     next: "cena_19",
   },
@@ -577,7 +583,7 @@ const SCENES = {
     lines: [
       { speaker: "roberto", text: "Juan… a gente tá gravando isso?" },
       { speaker: "chat", text: "@lia_neon: isso é real???\n@zero.b: NÃO DESLIGA\n@marcos77: desliga e vai pra casa, sério" },
-      { speaker: "roberto", if: "muralha", text: "“Foi feita para nos impedir de sair”… O Seu Elias sabia de alguma coisa." },
+      { speaker: "roberto", if: "muralha", text: "“Foi feita para nos impedir de sair”… O velho da praça sabia de alguma coisa." },
       { speaker: "juan", if: "transmissao", text: "O sinal que eu vi no boletim era este. Estava esperando a hora certa." },
       { speaker: "juan", text: "Roberto, o que a gente faz?" },
     ],

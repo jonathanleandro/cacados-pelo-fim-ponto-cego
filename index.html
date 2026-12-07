@@ -106,6 +106,45 @@
       background: rgba(0,0,0,.5); font-size: 18px;
     }
     #controls button:hover { background: rgba(226,65,43,.6); }
+    #notebookBtn { position: relative; }
+    #notebookBtn .count {
+      position: absolute; right: -4px; bottom: -4px; min-width: 18px; height: 18px; padding: 0 4px;
+      border-radius: 9px; background: var(--gold); color: #111; font: 700 11px/18px Inter, sans-serif;
+    }
+    #notebookBtn .count:empty { display: none; }
+    #notebookBtn.pulse { animation: pulse .9s ease 2; }
+    @keyframes pulse { 50% { background: var(--gold); transform: scale(1.15); } }
+
+    /* ---------- Aviso de pista descoberta ---------- */
+    #toast {
+      position: fixed; top: 64px; left: 50%; transform: translate(-50%, -12px); z-index: 20;
+      display: flex; gap: 12px; align-items: center; max-width: min(560px, calc(100% - 32px));
+      padding: 12px 18px; border-radius: 6px; background: rgba(10,11,12,.94);
+      border: 1px solid var(--gold); box-shadow: 0 10px 30px rgba(0,0,0,.5);
+      opacity: 0; pointer-events: none; transition: opacity .35s, transform .35s;
+    }
+    #toast.on { opacity: 1; transform: translate(-50%, 0); }
+    #toast .icon { font-size: 22px; }
+    #toast small { display: block; color: var(--gold); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; }
+    #toast strong { font-size: 16px; }
+
+    /* ---------- Caderno de pistas ---------- */
+    #notebook {
+      position: fixed; inset: 0; z-index: 15; display: grid; place-items: center; padding: 16px;
+      background: rgba(5,6,7,.82); backdrop-filter: blur(4px);
+    }
+    #notebook[hidden] { display: none; }
+    #notebook .sheet {
+      width: min(620px, 100%); max-height: calc(100vh - 32px); overflow-y: auto;
+      background: #101214; border: 1px solid rgba(240,161,43,.35); border-top: 4px solid var(--gold);
+      border-radius: 6px; padding: 22px 22px 18px;
+    }
+    #notebook h2 {
+      font-family: "Bebas Neue", Impact, sans-serif; font-weight: 400; letter-spacing: .1em;
+      font-size: 30px; color: var(--gold); display: flex; justify-content: space-between; align-items: center;
+    }
+    #notebook h2 button { border: 0; background: none; font-size: 22px; color: var(--muted); }
+    #notebook p.sub { color: var(--muted); font-size: 13px; margin: 2px 0 14px; }
     #progress {
       position: fixed; top: 0; left: 0; height: 3px; background: var(--accent);
       width: 0; transition: width .4s; z-index: 5;
@@ -144,12 +183,14 @@
       font-family: "Bebas Neue", Impact, sans-serif; font-weight: 400; letter-spacing: .12em;
       font-size: 22px; color: var(--gold); text-align: center;
     }
-    #clues ul { list-style: none; padding: 0; margin-top: 10px; display: grid; gap: 6px; }
-    #clues li {
-      padding: 8px 12px; background: rgba(255,255,255,.05); border-left: 3px solid var(--gold);
-      font-size: 15px;
+    #clues ul { margin-top: 10px; }
+    .clue-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+    .clue-list li {
+      padding: 10px 12px; background: rgba(255,255,255,.05); border-left: 3px solid var(--gold);
+      font-size: 14px; line-height: 1.45; text-align: left;
     }
-    #clues li.missing { color: var(--muted); border-left-color: rgba(255,255,255,.15); font-style: italic; }
+    .clue-list li strong { display: block; font-size: 15px; margin-bottom: 2px; }
+    .clue-list li.missing { color: var(--muted); border-left-color: rgba(255,255,255,.15); font-style: italic; }
     #title .logo {
       display: block; margin: 0 auto 28px; pointer-events: none;
       width: min(80vw, 60vh * 1.27, 640px); height: auto;
@@ -198,18 +239,29 @@
   </div>
 
   <div id="controls">
+    <button id="notebookBtn" title="Caderno de pistas (P)">🔎<span class="count" id="clueCount"></span></button>
     <button id="backBtn" title="Voltar (←)">↩</button>
     <button id="fsBtn" title="Tela cheia">⛶</button>
   </div>
 
   <button id="menuBtn" title="Voltar ao menu (Esc)">☰ MENU</button>
 
+  <div id="toast" role="status" aria-live="polite"><span class="icon">🔎</span><div><small>Pista descoberta</small><strong id="toastName"></strong></div></div>
+
+  <section id="notebook" hidden>
+    <div class="sheet">
+      <h2>Caderno de pistas <button id="notebookClose" title="Fechar">✕</button></h2>
+      <p class="sub" id="notebookSub"></p>
+      <ul class="clue-list" id="notebookList"></ul>
+    </div>
+  </section>
+
   <section class="screen" id="title">
     <div>
       <img class="logo" src="img/logo-ponto-cego-v2.webp" alt="Ponto Cego">
       <button class="btn" id="startBtn">Começar</button>
       <button class="btn" id="continueBtn" hidden>Continuar</button>
-      <small>Avance com clique, roda do mouse ou qualquer tecla · volte com ← ou rolando para cima</small>
+      <small>Avance com clique, roda do mouse ou qualquer tecla · volte com ← ou rolando para cima · P abre o caderno de pistas</small>
     </div>
   </section>
 
@@ -233,7 +285,14 @@
     const IMG_OVERRIDES = {};
     const SAVE_KEY = "ponto-cego-save-v3";
     const imgs = [$("imgA"), $("imgB")];
-    // Estado: cena atual, índice da fala (entre as visíveis) e pistas obtidas
+    // Marcas de decisão (FLAGS no story.js): valem nas condições, mas não aparecem como pistas
+    const FLAG_INFO = typeof FLAGS !== "undefined" ? FLAGS : {};
+    // Pista: aceita { name, text } ou só um texto
+    function clueInfo(k) {
+      const c = CLUES[k];
+      return typeof c === "string" ? { name: k, text: c } : { name: c?.name || k, text: c?.text || "" };
+    }
+    // Estado: cena atual, índice da fala (entre as visíveis) e pistas/marcas obtidas
     let front = 0, state = null, trail = [];
 
     const src = (name) => IMG_OVERRIDES[name] || `img/${name}.webp`;
@@ -279,6 +338,12 @@
 
     // Mostra a fala `line` da cena `scene`; a imagem só troca quando a cena muda de imagem
     function render(scene, line, flags, push = true) {
+      // Cena sem nenhuma fala visível (só falas condicionais) é pulada
+      for (let guard = 0; guard < 50 && SCENES[scene]; guard++) {
+        const sc = SCENES[scene];
+        if (visibleLines(scene, flags).length || sc.choices || sc.end || !SCENES[sc.next]) break;
+        scene = sc.next; line = 0;
+      }
       const s = SCENES[scene];
       if (!s) { console.error("Cena não encontrada:", scene); return; }
       if (push && state) trail.push({ ...state, flags: [...state.flags] });
@@ -296,6 +361,12 @@
 
       const lines = visibleLines(scene, state.flags);
       const L = lines[line] || { speaker: "", text: "" };
+      // Fala que revela uma pista: guarda e avisa (voltar desfaz, pois o histórico guarda as pistas)
+      if (L.clue && !state.flags.includes(L.clue)) {
+        state.flags.push(L.clue);
+        if (CLUES[L.clue]) showClueToast(L.clue);
+      }
+      updateClueCount();
       const who = CHARACTERS[L.speaker];
       const box = $("box");
       box.classList.toggle("top", (L.pos || s.pos) === "top");
@@ -310,7 +381,7 @@
 
       // As escolhas só aparecem depois da última fala visível
       const ch = $("choices"); ch.innerHTML = ""; ch.hidden = true;
-      if (line === lines.length - 1) {
+      if (line >= lines.length - 1) {
         (s.choices || []).forEach((c, i) => {
           const b = document.createElement("button");
           b.className = "choice"; b.textContent = `${i + 1}. ${c.label}`;
@@ -359,21 +430,45 @@
       render(c.to, 0, flags);
     }
 
+    // ---------- Pistas ----------
+    const foundClues = () => Object.keys(CLUES).filter(k => state?.flags.includes(k));
+    function clueItems() {
+      return Object.keys(CLUES).map(k => {
+        const li = document.createElement("li");
+        if (state?.flags.includes(k)) {
+          const { name, text } = clueInfo(k);
+          const b = document.createElement("strong"); b.textContent = name;
+          li.append(b, text);
+        } else { li.className = "missing"; li.textContent = "??? — pista ainda não encontrada"; }
+        return li;
+      });
+    }
+    function updateClueCount() { $("clueCount").textContent = foundClues().length || ""; }
+    let toastTimer = null;
+    function showClueToast(k) {
+      $("toastName").textContent = clueInfo(k).name;
+      $("toast").classList.add("on");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => $("toast").classList.remove("on"), 3800);
+      const btn = $("notebookBtn"); btn.classList.remove("pulse"); void btn.offsetWidth; btn.classList.add("pulse");
+    }
+    const notebookOpen = () => !$("notebook").hidden;
+    function openNotebook() {
+      const n = Object.keys(CLUES).length;
+      $("notebookSub").textContent = `${foundClues().length} de ${n} pistas descobertas nesta partida.`;
+      $("notebookList").replaceChildren(...clueItems());
+      $("toast").classList.remove("on");
+      $("notebook").hidden = false;
+    }
+    const closeNotebook = () => { $("notebook").hidden = true; };
+
     function showEnd() {
       const s = SCENES[state.scene];
       $("eSub").textContent = s.endTitle || STORY.subtitle;
-      const keys = Object.keys(CLUES).filter(k => k !== "continuou");
-      const found = keys.filter(k => state.flags.includes(k));
       const h = document.createElement("h3");
-      h.textContent = `Pistas descobertas: ${found.length} de ${keys.length}`;
-      const ul = document.createElement("ul");
-      keys.forEach(k => {
-        const li = document.createElement("li");
-        const got = found.includes(k);
-        li.textContent = got ? CLUES[k] : "??? — pista não encontrada";
-        if (!got) li.className = "missing";
-        ul.appendChild(li);
-      });
+      h.textContent = `Pistas descobertas: ${foundClues().length} de ${Object.keys(CLUES).length}`;
+      const ul = document.createElement("ul"); ul.className = "clue-list";
+      ul.append(...clueItems());
       $("clues").replaceChildren(h, ul);
       $("end").classList.remove("hidden");
       store.clear();
@@ -399,7 +494,7 @@
     // Um save só vale se a cena existe e a fala está entre as visíveis
     function validSave(v) {
       return !!v && !!SCENES[v.scene] && Array.isArray(v.flags) && Number.isInteger(v.line)
-        && v.line >= 0 && v.line < visibleLines(v.scene, v.flags).length;
+        && v.line >= 0 && v.line < Math.max(1, visibleLines(v.scene, v.flags).length);
     }
     function start(fresh) {
       const saved = store.get();
@@ -415,7 +510,7 @@
     function openMenu() {
       $("continueBtn").hidden = !validSave(store.get());
       $("end").classList.add("hidden"); $("title").classList.remove("hidden");
-      $("menuBtn").hidden = true;
+      $("menuBtn").hidden = true; closeNotebook();
     }
     const startGame = (fresh) => { start(fresh); $("menuBtn").hidden = false; };
 
@@ -428,6 +523,9 @@
     $("menuBtn").onclick = openMenu;
     $("endMenuBtn").onclick = openMenu;
     $("backBtn").onclick = goBack;
+    $("notebookBtn").onclick = () => notebookOpen() ? closeNotebook() : openNotebook();
+    $("notebookClose").onclick = closeNotebook;
+    $("notebook").addEventListener("pointerdown", (e) => { if (e.target === $("notebook")) closeNotebook(); });
     $("fsBtn").onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
 
     // Mouse: qualquer botão avança (o botão lateral "voltar" do mouse volta)
@@ -442,7 +540,7 @@
     // Roda do mouse: para baixo avança, para cima volta
     let wheelLock = 0;
     window.addEventListener("wheel", (e) => {
-      if (e.target.closest?.("#editor") || !inGame() || Math.abs(e.deltaY) < 4) return;
+      if (e.target.closest?.("#editor, #notebook") || !inGame() || Math.abs(e.deltaY) < 4) return;
       e.preventDefault();
       const now = Date.now();
       if (now < wheelLock) return;
@@ -456,6 +554,9 @@
       if (e.target.closest?.("#editor, input, textarea, select") || !inGame() || e.repeat) return;
       if (e.ctrlKey || e.metaKey || e.altKey || IGNORED.has(e.key) || /^F\d+$/.test(e.key)) return;
       e.preventDefault();
+      // Com o caderno aberto, qualquer tecla só o fecha; P abre/fecha
+      if (notebookOpen()) return closeNotebook();
+      if (e.key.toLowerCase() === "p") return openNotebook();
       if (e.key === "ArrowLeft" || e.key === "Backspace") return goBack();
       if (e.key === "Escape") return openMenu();
       if (choicesOpen() && /^[1-9]$/.test(e.key)) { const c = SCENES[state.scene].choices[+e.key - 1]; if (c) choose(c); return; }

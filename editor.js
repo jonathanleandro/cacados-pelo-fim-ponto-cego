@@ -59,26 +59,43 @@
   }
   const uniqueKey = (obj, base) => { let k = base, n = 2; while (obj[k]) k = `${base}_${n++}`; return k; };
   const condTokens = (expr) => expr ? expr.split(/[|&]/).map(t => t.replace(/^!/, "")).filter(Boolean) : [];
+  // Pistas (CLUES) são descobertas nas falas; marcas (FLAG_INFO) são ligadas pelas escolhas
+  const isKnown = (k) => !!CLUES[k] || !!FLAG_INFO[k];
+  const clueName = (k) => CLUES[k] ? clueInfo(k).name : FLAG_INFO[k] || k;
+  function normalizeClues() {
+    for (const [k, v] of Object.entries(CLUES)) if (typeof v === "string") CLUES[k] = { name: k, text: v };
+  }
+  // Assinatura do conteúdo, para saber se o roteiro publicado mudou desde o rascunho
+  function signature(d) {
+    const t = JSON.stringify([d.meta, d.characters, d.clues, d.flags || {}, d.scenes]);
+    let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0;
+    return (h >>> 0).toString(36) + ":" + t.length;
+  }
 
   // ---------------------------------------------------------------
   //  Rascunho
   // ---------------------------------------------------------------
-  const snapshot = () => ({ meta: { ...STORY }, characters: CHARACTERS, clues: CLUES, scenes: SCENES });
+  const snapshot = () => ({ meta: { ...STORY }, characters: CHARACTERS, clues: CLUES, flags: FLAG_INFO, scenes: SCENES });
   function applyData(d) {
     Object.assign(STORY, d.meta || {});
     replaceObj(CHARACTERS, Object.entries(d.characters || {}));
     replaceObj(CLUES, Object.entries(d.clues || {}));
+    replaceObj(FLAG_INFO, Object.entries(d.flags || {}));
     replaceObj(SCENES, Object.entries(d.scenes || {}));
+    normalizeClues();
     computeDepth();
   }
-  let saveTimer = null;
+  // baseSig: assinatura do roteiro publicado em que o rascunho se baseia
+  // dirty: há alterações ainda não publicadas
+  let saveTimer = null, baseSig = null, dirty = false, publishedAt = 0;
   function saveDraft() {
     try {
-      localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...snapshot(), savedAt: Date.now() }));
+      localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...snapshot(), savedAt: Date.now(), base: baseSig, dirty, publishedAt }));
     } catch (e) { setStatus("Não foi possível salvar o rascunho: " + e.message, "err"); }
   }
   // Chame depois de qualquer alteração. rebuild = redesenhar o painel.
   function changed(rebuild = false) {
+    dirty = true;
     computeDepth();
     refreshGame();
     if (rebuild) renderPanel();
@@ -254,13 +271,14 @@
       "//",
       "//  Cada cena (uma imagem) tem:",
       "//    img:     nome do arquivo em /img (sem .webp)",
-      "//    lines:   lista de falas { speaker, text, name?, if?, pos? }",
+      "//    lines:   lista de falas { speaker, text, name?, clue?, if?, pos? }",
       "//               speaker: chave de CHARACTERS (\"\" = narração)",
       "//               name:    nome na etiqueta só nesta fala (opcional)",
-      "//               if:      \"pista\", \"!pista\", \"a|b\" (qualquer uma), \"a&b\" (as duas)",
+      "//               clue:    pista revelada quando esta fala aparece (chave de CLUES)",
+      "//               if:      só aparece com a pista/marca: \"x\", \"!x\" (sem), \"a|b\" (qualquer), \"a&b\" (as duas)",
       "//               pos:     \"top\" para a caixa no alto da tela",
       "//    next:    próxima cena (depois da última fala)",
-      "//    choices: [{ label, to, set? }] — set: pistas que a escolha liga",
+      "//    choices: [{ label, to, set? }] — set: marcas de decisão que a escolha liga",
       "//    end:     true → tela de fim; endTitle: texto da tela de fim",
       "// =====================================================================",
       "",
@@ -274,9 +292,14 @@
         `  ${key(k)}: { name: ${q(c.name || "")}, color: ${q(c.color || "#cccccc")}${c.style ? `, style: ${q(c.style)}` : ""} },`),
       "};",
       "",
-      "// Pistas que as escolhas podem ligar (usadas em \"if\" e em \"set\")",
+      "// Pistas: descobertas nas falas (clue) e listadas no caderno e na tela de fim",
       "const CLUES = {",
-      ...Object.entries(CLUES).map(([k, d]) => `  ${key(k)}: ${q(d)},`),
+      ...Object.keys(CLUES).map(k => { const c = clueInfo(k); return `  ${key(k)}: { name: ${q(c.name)}, text: ${q(c.text)} },`; }),
+      "};",
+      "",
+      "// Marcas de decisão: ligadas pelas escolhas (set), valem nas condições (if), não são pistas",
+      "const FLAGS = {",
+      ...Object.entries(FLAG_INFO).map(([k, d]) => `  ${key(k)}: ${q(d)},`),
       "};",
       "",
       "const SCENES = {",
@@ -289,6 +312,7 @@
       for (const l of linesOf(s)) {
         const parts = [`speaker: ${q(l.speaker || "")}`];
         if (l.name) parts.push(`name: ${q(l.name)}`);
+        if (l.clue) parts.push(`clue: ${q(l.clue)}`);
         if (l.if) parts.push(`if: ${q(l.if)}`);
         if (l.pos) parts.push(`pos: ${q(l.pos)}`);
         parts.push(`text: ${q(l.text || "")}`);
@@ -312,7 +336,7 @@
   }
   function parseStoryJs(text) {
     // eslint-disable-next-line no-new-func
-    return new Function(`${text}\n;return { meta: { title: STORY_TITLE, subtitle: STORY_SUBTITLE, start: START }, characters: CHARACTERS, clues: CLUES, scenes: SCENES };`)();
+    return new Function(`${text}\n;return { meta: { title: STORY_TITLE, subtitle: STORY_SUBTITLE, start: START }, characters: CHARACTERS, clues: CLUES, flags: typeof FLAGS !== "undefined" ? FLAGS : {}, scenes: SCENES };`)();
   }
 
   // ---------------------------------------------------------------
@@ -330,7 +354,8 @@
       if (!lines.length) err(id, "não tem falas");
       lines.forEach((l, i) => {
         if (l.speaker && !CHARACTERS[l.speaker]) err(id, `fala ${i + 1}: personagem "${l.speaker}" não existe`);
-        condTokens(l.if).forEach(f => { if (!CLUES[f]) err(id, `fala ${i + 1}: pista "${f}" não existe`); });
+        condTokens(l.if).forEach(f => { if (!isKnown(f)) err(id, `fala ${i + 1}: a condição usa "${f}", que não é pista nem marca`); });
+        if (l.clue && !CLUES[l.clue]) err(id, `fala ${i + 1}: revela a pista "${l.clue}", que não existe`);
         if (!l.text?.trim()) warn(id, `fala ${i + 1} está vazia`);
         else if (l.text.length > 230) warn(id, `fala ${i + 1} é longa (${l.text.length} caracteres)`);
       });
@@ -339,31 +364,45 @@
         s.choices.forEach((c, i) => {
           if (!c.label?.trim()) warn(id, `opção ${i + 1} sem texto`);
           if (!SCENES[c.to]) err(id, `opção ${i + 1} leva a uma cena que não existe ("${c.to || ""}")`);
-          (c.set || []).forEach(f => { if (!CLUES[f]) err(id, `opção ${i + 1} liga a pista "${f}", que não existe`); });
+          (c.set || []).forEach(f => { if (!isKnown(f)) err(id, `opção ${i + 1} liga "${f}", que não é pista nem marca`); });
         });
       } else if (!s.end && !SCENES[s.next]) err(id, `próxima cena não existe ("${s.next || ""}")`);
     }
     // Percorre todos os caminhos possíveis
     let paths = 0; const endings = {}; const seen = new Set(); let cut = false;
+    const gotClues = new Set(); let minClues = Infinity, maxClues = 0;
     const walk = (id, flags, path) => {
       if (paths > 5000) { cut = true; return; }
       const s = SCENES[id]; if (!s) return;
       seen.add(id);
       if (path.includes(id)) { warn(id, "faz parte de um ciclo (a história pode voltar a esta cena)"); return; }
-      if (!linesOf(s).some(l => cond(l.if, [...flags]))) err(id, `sem nenhuma fala visível com as pistas: ${[...flags].join(", ") || "nenhuma"}`);
-      if (s.end) { paths++; endings[id] = (endings[id] || 0) + 1; return; }
+      // Percorre as falas na ordem: as visíveis podem revelar pistas
+      flags = new Set(flags); let shown = 0;
+      for (const l of linesOf(s)) {
+        if (!cond(l.if, [...flags])) continue;
+        shown++;
+        if (l.clue) { flags.add(l.clue); gotClues.add(l.clue); }
+      }
+      if (!shown && (s.choices || s.end)) warn(id, `nenhuma fala aparece com: ${[...flags].join(", ") || "nenhuma pista"} (as opções/fim aparecem direto)`);
+      if (s.end) {
+        paths++; endings[id] = (endings[id] || 0) + 1;
+        const n = [...flags].filter(f => CLUES[f]).length;
+        minClues = Math.min(minClues, n); maxClues = Math.max(maxClues, n);
+        return;
+      }
       const next = [...path, id];
       if (s.choices) s.choices.forEach(c => walk(c.to, new Set([...flags, ...(c.set || [])]), next));
       else walk(s.next, flags, next);
     };
     if (SCENES[STORY.start]) walk(STORY.start, new Set(), []);
+    Object.keys(CLUES).forEach(k => { if (!gotClues.has(k)) warn(null, `a pista "${clueInfo(k).name}" (${k}) não é revelada em nenhum caminho`); });
     const lost = Object.keys(SCENES).filter(k => !seen.has(k));
     if (lost.length > 3) warn(lost[0], `${lost.length} cenas não são alcançadas por nenhum caminho (a partir de ${lost[0]}): ${lost.join(", ")}`);
     else lost.forEach(k => warn(k, "nenhum caminho chega a esta cena"));
     // Remove mensagens repetidas
     const uniq = []; const keys = new Set();
     for (const i of issues) { const k = i.level + i.scene + i.msg; if (!keys.has(k)) { keys.add(k); uniq.push(i); } }
-    return { issues: uniq, paths: cut ? "mais de 5000" : paths, endings };
+    return { issues: uniq, paths: cut ? "mais de 5000" : paths, endings, minClues: paths ? minClues : 0, maxClues };
   }
 
   // ---------------------------------------------------------------
@@ -447,20 +486,24 @@
 
   const replaceClueInExpr = (expr, oldK, newK) =>
     expr.split(/([|&])/).map(t => t === oldK ? newK : t === "!" + oldK ? "!" + newK : t).join("");
-  function renameClue(oldK, raw) {
+  // Renomeia uma pista (obj = CLUES) ou marca (obj = FLAG_INFO) e atualiza falas e escolhas
+  function renameClue(oldK, raw, obj = CLUES) {
     const k = slug(raw);
     if (!k || k === oldK) return renderPanel();
-    if (CLUES[k]) { alert(`Já existe uma pista com a chave "${k}".`); return renderPanel(); }
-    renameKey(CLUES, oldK, k);
+    if (isKnown(k)) { alert(`Já existe uma pista ou marca com a chave "${k}".`); return renderPanel(); }
+    renameKey(obj, oldK, k);
     for (const s of Object.values(SCENES)) {
-      linesOf(s).forEach(l => { if (l.if) l.if = replaceClueInExpr(l.if, oldK, k); });
+      linesOf(s).forEach(l => {
+        if (l.if) l.if = replaceClueInExpr(l.if, oldK, k);
+        if (l.clue === oldK) l.clue = k;
+      });
       (s.choices || []).forEach(c => { if (c.set) c.set = c.set.map(f => f === oldK ? k : f); });
     }
     if (state) state.flags = state.flags.map(f => f === oldK ? k : f);
     changed(true);
   }
   const clueUses = (k) => Object.values(SCENES).reduce((n, s) =>
-    n + linesOf(s).filter(l => condTokens(l.if).includes(k)).length
+    n + linesOf(s).filter(l => condTokens(l.if).includes(k) || l.clue === k).length
       + (s.choices || []).filter(c => (c.set || []).includes(k)).length, 0);
 
   // ---------------------------------------------------------------
@@ -575,7 +618,13 @@
         oninput: (e) => { l.text = e.target.value; changed(); } }),
       speakerNameRow(l),
       h("div", { class: "row cond" },
-        h("input", { class: "grow", value: l.if || "", list: "ed-clue-list", placeholder: "Condição (opcional): pista, !pista, a|b, a&b",
+        h("span", { class: "muted", style: "white-space:nowrap" }, "🔎 Revela:"),
+        h("select", { class: "grow", value: l.clue || "", onchange: (e) => { if (e.target.value) l.clue = e.target.value; else delete l.clue; changed(true); } },
+          opt("", "nenhuma pista", l.clue || ""),
+          Object.keys(CLUES).map(k => opt(k, clueInfo(k).name, l.clue)),
+          l.clue && !CLUES[l.clue] ? opt(l.clue, `⚠ ${l.clue} (não existe)`, l.clue) : null)),
+      h("div", { class: "row cond" },
+        h("input", { class: "grow", value: l.if || "", list: "ed-clue-list", placeholder: "Só aparece se… (opcional): pista, !pista, a|b, a&b",
           onchange: (e) => { const v = e.target.value.trim(); if (v) l.if = v; else delete l.if; changed(true); } })),
       l.if ? h("div", { class: "note" }, "Só aparece " + describeCond(l.if)) : null));
 
@@ -596,14 +645,15 @@
           h("label", {}, "Leva para"),
           h("div", { class: "row" }, h("div", { class: "grow" }, sceneSelect(c.to, (v) => { c.to = v; changed(); })),
             h("button", { disabled: !SCENES[c.to], onclick: () => { state.flags = [...new Set([...state.flags, ...(c.set || [])])]; goTo(c.to, 0); } }, "Ir →")),
-          h("label", {}, "Pistas que esta opção liga"),
-          h("div", { class: "chips" }, Object.keys(CLUES).map(k => h("button", {
-            class: "chip" + ((c.set || []).includes(k) ? " on" : ""), title: CLUES[k],
+          h("label", {}, "Marcas que esta opção liga (para usar em condições depois)"),
+          h("div", { class: "chips" }, [...Object.keys(FLAG_INFO), ...(c.set || []).filter(k => !FLAG_INFO[k])].map(k => h("button", {
+            class: "chip" + ((c.set || []).includes(k) ? " on" : ""), title: clueName(k),
             onclick: () => {
               const set = new Set(c.set || []); set.has(k) ? set.delete(k) : set.add(k);
               if (set.size) c.set = [...set]; else delete c.set;
               changed(true);
             } }, k))))),
+        h("div", { class: "note" }, "Crie marcas na aba Pistas. Pistas são reveladas nas falas, não nas escolhas."),
         h("button", { class: "add", onclick: () => { s.choices.push({ label: "Nova opção", to: "" }); changed(true); } }, "+ Adicionar opção")];
     } else {
       ending = [h("label", {}, "Título da tela de fim"),
@@ -620,7 +670,7 @@
     };
 
     return [
-      h("datalist", { id: "ed-clue-list" }, Object.keys(CLUES).flatMap(k => [opt(k, CLUES[k]), opt("!" + k, "não tem: " + CLUES[k])])),
+      h("datalist", { id: "ed-clue-list" }, [...Object.keys(CLUES), ...Object.keys(FLAG_INFO)].flatMap(k => [opt(k, clueName(k)), opt("!" + k, "sem: " + clueName(k))])),
       h("label", {}, "Cena"),
       h("div", { class: "row" }, h("div", { class: "grow" }, sceneSelect(id, (v) => goTo(v, 0)))),
       h("div", { class: "row wrap", style: "margin-top:6px" },
@@ -640,8 +690,8 @@
         h("button", { onclick: () => fileInput.click(), title: "Envia uma imagem do seu computador para o GitHub" }, "Enviar nova…"), fileInput),
       h("img", { class: "ed-thumb", src: src(s.img), alt: "" }),
 
-      h("h3", {}, "Pistas ativas no teste", h("small", {}, "clique para ligar/desligar")),
-      h("div", { class: "chips" }, Object.keys(CLUES).map(k => h("button", { class: "chip", "data-flag": k, title: CLUES[k],
+      h("h3", {}, "Pistas e marcas no teste", h("small", {}, "clique para ligar/desligar")),
+      h("div", { class: "chips" }, [...Object.keys(CLUES), ...Object.keys(FLAG_INFO)].map(k => h("button", { class: "chip", "data-flag": k, title: clueName(k),
         onclick: () => {
           if (!state) return;
           state.flags = state.flags.includes(k) ? state.flags.filter(f => f !== k) : [...state.flags, k];
@@ -661,7 +711,7 @@
     ];
   }
   function describeCond(expr) {
-    const t = (x) => x[0] === "!" ? `sem a pista "${x.slice(1)}"` : `com a pista "${x}"`;
+    const t = (x) => x[0] === "!" ? `sem "${clueName(x.slice(1))}"` : `com "${clueName(x)}"`;
     if (expr.includes("|")) return expr.split("|").map(t).join(" ou ");
     if (expr.includes("&")) return expr.split("&").map(t).join(" e ");
     return t(expr);
@@ -695,22 +745,43 @@
 
   // ----- Aba Pistas -----
   function cluesView() {
+    const delMarker = (k, obj, what) => {
+      const uses = clueUses(k);
+      if (!confirm(`Excluir ${what} "${k}"?` + (uses ? `\n\nEla é usada ${uses} vez(es); falas que a revelam deixam de revelar, escolhas deixam de ligá-la e as condições com ela ficarão marcadas como erro.` : ""))) return;
+      for (const s of Object.values(SCENES)) {
+        linesOf(s).forEach(l => { if (l.clue === k) delete l.clue; });
+        (s.choices || []).forEach(c => { if (c.set) { c.set = c.set.filter(f => f !== k); if (!c.set.length) delete c.set; } });
+      }
+      delete obj[k]; if (state) state.flags = state.flags.filter(f => f !== k); changed(true);
+    };
+    const revealedAt = (k) => Object.entries(SCENES).filter(([, s]) => linesOf(s).some(l => l.clue === k)).map(([id]) => id);
     return [
-      h("p", { class: "muted" }, "Pistas são ligadas pelas escolhas e fazem falas aparecerem ou sumirem. A tela de fim lista todas, exceto a pista \"continuou\"."),
-      Object.entries(CLUES).map(([k, d]) => {
-        const uses = clueUses(k);
-        return h("div", { class: "card" },
+      h("p", { class: "muted" }, "Pistas são descobertas quando uma fala que as revela aparece (campo 🔎 Revela de cada fala). O jogador vê o aviso, o caderno de pistas e a lista na tela de fim."),
+      Object.keys(CLUES).map(k => {
+        const c = CLUES[k], uses = clueUses(k), at = revealedAt(k);
+        return h("div", { class: "card", style: "border-left-color:var(--ed-gold)" },
           h("div", { class: "row" },
-            h("input", { class: "grow", value: k, title: "Chave", onchange: (e) => renameClue(k, e.target.value) }),
-            h("button", { class: "icon danger", title: "Excluir pista", onclick: () => {
-              if (!confirm(`Excluir a pista "${k}"?` + (uses ? `\n\nEla é usada ${uses} vez(es); as escolhas deixarão de ligá-la e as condições com ela ficarão marcadas como erro.` : ""))) return;
-              for (const s of Object.values(SCENES)) (s.choices || []).forEach(c => { if (c.set) { c.set = c.set.filter(f => f !== k); if (!c.set.length) delete c.set; } });
-              delete CLUES[k]; if (state) state.flags = state.flags.filter(f => f !== k); changed(true);
-            } }, "✕")),
-          h("textarea", { value: d, rows: 2, placeholder: "Descrição mostrada na tela de fim", oninput: (e) => { CLUES[k] = e.target.value; changed(); } }),
-          h("div", { class: "note" }, `Usada ${uses} vez(es)`));
+            h("input", { class: "grow", value: c.name || "", placeholder: "Nome da pista", oninput: (e) => { c.name = e.target.value; changed(); } }),
+            h("button", { class: "icon danger", title: "Excluir pista", onclick: () => delMarker(k, CLUES, "a pista") }, "✕")),
+          h("textarea", { value: c.text || "", rows: 2, placeholder: "O que o jogador descobriu (aparece no caderno e na tela de fim)", oninput: (e) => { c.text = e.target.value; changed(); } }),
+          h("div", { class: "row", style: "margin-top:6px" },
+            h("span", { class: "muted" }, "Chave:"),
+            h("input", { class: "grow", value: k, title: "Usada nas condições", onchange: (e) => renameClue(k, e.target.value, CLUES) })),
+          h("div", { class: "note refs" }, at.length
+            ? ["Revelada em: ", at.map(id => h("a", { onclick: () => { tab = "cena"; goTo(id, Math.max(0, linesOf(SCENES[id]).findIndex(l => l.clue === k))); renderPanel(); } }, id)), ` · usada ${uses} vez(es)`]
+            : "⚠ Nenhuma fala revela esta pista ainda. Escolha-a no campo 🔎 Revela de uma fala."));
       }),
-      h("button", { class: "add", onclick: () => { CLUES[uniqueKey(CLUES, "pista_nova")] = "Descrição da pista"; changed(true); } }, "+ Adicionar pista"),
+      h("button", { class: "add", onclick: () => { CLUES[uniqueKey(CLUES, "pista_nova")] = { name: "Nova pista", text: "" }; changed(true); } }, "+ Adicionar pista"),
+
+      h("h3", {}, "Marcas de decisão"),
+      h("p", { class: "muted" }, "Marcas são ligadas pelas escolhas e servem só para condições (ex.: o final muda se o jogador continuou a live). Não aparecem para o jogador."),
+      Object.entries(FLAG_INFO).map(([k, d]) => h("div", { class: "card" },
+        h("div", { class: "row" },
+          h("input", { class: "grow", value: k, title: "Chave", onchange: (e) => renameClue(k, e.target.value, FLAG_INFO) }),
+          h("button", { class: "icon danger", title: "Excluir marca", onclick: () => delMarker(k, FLAG_INFO, "a marca") }, "✕")),
+        h("input", { value: d, placeholder: "Descrição (só para você)", style: "margin-top:6px", oninput: (e) => { FLAG_INFO[k] = e.target.value; changed(); } }),
+        h("div", { class: "note" }, `Usada ${clueUses(k)} vez(es)`))),
+      h("button", { class: "add", onclick: () => { FLAG_INFO[uniqueKey(FLAG_INFO, "marca_nova")] = "Descrição da marca"; changed(true); } }, "+ Adicionar marca"),
     ];
   }
 
@@ -729,10 +800,11 @@
     ];
   }
   function validationView() {
-    const { issues, paths, endings } = validate();
+    const { issues, paths, endings, minClues, maxClues } = validate();
     const errs = issues.filter(i => i.level === "err").length;
     return [
       h("p", {}, `Caminhos possíveis: ${paths} · ` + Object.entries(endings).map(([k, n]) => `${k}: ${n}`).join(" · ")),
+      h("p", {}, `Pistas por partida: de ${minClues} a ${maxClues}, de ${Object.keys(CLUES).length} no total`),
       h("p", { style: `color:${errs ? "var(--ed-red)" : "var(--ed-green)"}` },
         errs ? `${errs} erro(s)` : "Nenhum erro encontrado.", issues.length - errs ? ` · ${issues.length - errs} aviso(s)` : ""),
       h("ul", { class: "issues" }, issues.map(i => h("li", { class: i.level === "warn" ? "warn" : "", onclick: () => { if (i.scene) { tab = "cena"; goTo(i.scene, 0); renderPanel(); } } },
@@ -770,6 +842,7 @@
           try {
             setStatus("Publicando no GitHub…");
             await ghPut("story.js", textToB64(storyJs()), msg.value.trim() || "Atualiza roteiro pelo editor");
+            baseSig = signature(snapshot()); dirty = false; publishedAt = Date.now(); saveDraft();
             setStatus(`Publicado em ${new Date().toLocaleTimeString("pt-BR")}. O site atualiza em cerca de 1 minuto.`, "ok");
           } catch (err) { setStatus("Falha ao publicar: " + err.message, "err"); }
           e.target.disabled = false;
@@ -818,8 +891,33 @@
   // ---------------------------------------------------------------
   //  Montagem
   // ---------------------------------------------------------------
-  const draft = (() => { try { return JSON.parse(localStorage.getItem(DRAFT_KEY)); } catch { return null; } })();
-  if (draft?.scenes) applyData(draft);
+  // Rascunho: só é usado se ainda faz sentido em relação ao roteiro publicado
+  normalizeClues();
+  const publishedSig = signature(snapshot());
+  baseSig = publishedSig;
+  let draft = (() => { try { return JSON.parse(localStorage.getItem(DRAFT_KEY)); } catch { return null; } })();
+  if (draft?.scenes) {
+    const same = signature(draft) === publishedSig;
+    const recentPublish = !draft.dirty && draft.publishedAt && Date.now() - draft.publishedAt < 10 * 60 * 1000;
+    let use;
+    if (same) use = true;
+    else if (draft.base && draft.base === publishedSig) use = true;           // publicado não mudou: rascunho tem as suas edições
+    else if (recentPublish) use = true;                                        // você acabou de publicar; o site ainda não atualizou
+    else if (draft.base && !draft.dirty) use = false;                          // rascunho antigo sem edições pendentes
+    else use = confirm(
+      "O roteiro publicado no site mudou desde o seu último rascunho neste navegador.\n\n" +
+      "OK = continuar com o RASCUNHO (ao publicar, ele substitui o que está no site)\n" +
+      "Cancelar = usar o roteiro PUBLICADO e descartar o rascunho");
+    if (use) {
+      applyData(draft);
+      baseSig = draft.base || publishedSig;
+      dirty = !same && (draft.dirty ?? true);
+      publishedAt = draft.publishedAt || 0;
+    } else {
+      try { localStorage.removeItem(DRAFT_KEY); } catch {}
+      draft = null;
+    }
+  }
 
   panel.append(
     h("button", { class: "ed-reopen", onclick: () => document.body.classList.remove("ed-collapsed") }, "EDITOR"),
@@ -834,8 +932,8 @@
   document.body.append(panel);
   document.body.classList.add("editing");
 
-  setStatus(draft?.savedAt
-    ? `Rascunho de ${new Date(draft.savedAt).toLocaleString("pt-BR")} carregado · publique para aparecer no site`
+  setStatus(draft?.savedAt && dirty
+    ? `Rascunho de ${new Date(draft.savedAt).toLocaleString("pt-BR")} carregado · tem alterações ainda não publicadas`
     : "Edite à vontade: tudo é salvo como rascunho neste navegador até você publicar.");
   // Acesso pelo console do navegador (útil para conferir o arquivo gerado)
   window.storyEditor = { storyJs, validate };
