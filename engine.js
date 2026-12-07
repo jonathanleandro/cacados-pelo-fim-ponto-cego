@@ -91,7 +91,7 @@ function render(scene, line, flags, push = true, music) {
   if (L.clue && !state.flags.includes(L.clue)) {
     state.flags.push(L.clue);
     if (CLUES[L.clue]) showClueToast(L.clue);
-  }
+  } else $("toast").classList.remove("on"); // avançar esconde o aviso da pista anterior
   // Efeitos sonoros da fala (só ao avançar, não ao voltar)
   if (push && L.sfx) String(L.sfx).split(",").forEach((n, k) => setTimeout(() => Sound.sfx(n.trim()), k * 250));
   updateClueCount();
@@ -180,7 +180,7 @@ function showClueToast(k) {
   $("toastName").textContent = clueInfo(k).name;
   $("toast").classList.add("on");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => $("toast").classList.remove("on"), 3800);
+  toastTimer = setTimeout(() => $("toast").classList.remove("on"), 1800);
   const btn = $("notebookBtn"); btn.classList.remove("pulse"); void btn.offsetWidth; btn.classList.add("pulse");
 }
 const notebookOpen = () => !$("notebook").hidden;
