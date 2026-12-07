@@ -101,7 +101,9 @@ no início de `audio.js` (ex.: `rua: "audio/minha_musica.mp3"`). O jogador contr
 
 ## Controles
 
-**Celular/tablet:** toque para avançar, deslize para a direita para voltar (para a esquerda avança).
+**Celular/tablet:** o jogo entra em tela cheia ao tocar em Começar/Continuar (esconde as barras do
+navegador e do Android; dá para desligar no Menu). No iPhone, use Compartilhar → Adicionar à Tela de
+Início e abra pelo ícone, que abre sem as barras (`manifest.webmanifest`). Toque para avançar, deslize para a direita para voltar (para a esquerda avança).
 Em pé, a imagem fica em cima e o texto embaixo; deitado, a imagem ocupa a tela inteira.
 
 **Computador:** 

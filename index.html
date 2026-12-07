@@ -7,6 +7,9 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Ponto Cego">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
   <title>Caçados Pelo Fim – Ponto Cego</title>
   <meta name="description" content="Caçados Pelo Fim – Ponto Cego: uma história interativa.">
   <meta property="og:title" content="Caçados Pelo Fim – Ponto Cego">
@@ -68,6 +71,15 @@
         <span>Volume dos efeitos</span>
         <input type="range" id="setSfx" min="0" max="1" step="0.05">
       </label>
+
+      <div class="opt touch-opt" id="fsOpt">
+        <span>Tela cheia no celular (esconde as barras do navegador e do sistema)</span>
+        <div class="seg" id="fsSeg">
+          <button data-v="on">Ligada</button><button data-v="off">Desligada</button>
+        </div>
+      </div>
+      <p class="tip" id="iosTip">📱 <strong>No iPhone</strong>, o Safari não deixa sites usarem tela cheia. Para jogar sem as barras: toque em <strong>Compartilhar</strong> <span aria-hidden="true">⬆︎</span> e depois em <strong>Adicionar à Tela de Início</strong>. Abra o jogo pelo ícone criado.</p>
+      <p class="tip" id="installTip">📲 Dica: no menu do navegador, use <strong>Adicionar à tela inicial</strong> (ou <strong>Instalar app</strong>) para abrir o jogo sempre em tela cheia, como um aplicativo.</p>
 
       <div class="actions">
         <button class="btn" id="resumeBtn">Continuar jogando</button>

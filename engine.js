@@ -288,9 +288,9 @@ const startGame = (fresh) => { start(fresh); $("menuBtn").hidden = false; };
 if (validSave(store.get())) $("continueBtn").hidden = false;
 $("menuBtn").hidden = true;
 
-$("startBtn").onclick = () => startGame(true);
-$("continueBtn").onclick = () => startGame(false);
-$("restartBtn").onclick = () => startGame(true);
+$("startBtn").onclick = () => { enterFullscreen(); startGame(true); };
+$("continueBtn").onclick = () => { enterFullscreen(); startGame(false); };
+$("restartBtn").onclick = () => { enterFullscreen(); startGame(true); };
 $("retryBtn").onclick = retryLastChoice;
 $("menuBtn").onclick = () => openSettings();
 $("endMenuBtn").onclick = openMenu;
@@ -314,14 +314,14 @@ function toggleMute() { Sound.ensure(); Sound.set("muted", !Sound.settings.muted
 const PREFS_KEY = "ponto-cego-preferencias-v2"; // v2: padrão passou a ser letra Média e caixa Semi-transparente
 const FONT_SCALE = { p: 0.85, m: 1, g: 1.2 };
 const BOX_ALPHA = { transparente: 0, semi: 0.6, visivel: 0.9 };
-const PREFS_DEFAULT = { font: "m", box: "semi" };
+const PREFS_DEFAULT = { font: "m", box: "semi", fullscreen: "on" };
 const prefs = (() => { try { return { ...PREFS_DEFAULT, ...JSON.parse(localStorage.getItem(PREFS_KEY)) }; } catch { return { ...PREFS_DEFAULT }; } })();
 function applyPrefs() {
   const root = document.documentElement.style;
   root.setProperty("--text-scale", FONT_SCALE[prefs.font] ?? 1);
   root.setProperty("--box-alpha", BOX_ALPHA[prefs.box] ?? 0.6);
   document.body.classList.toggle("box-transparente", prefs.box === "transparente");
-  for (const [seg, key] of [["fontSeg", "font"], ["boxSeg", "box"]]) {
+  for (const [seg, key] of [["fontSeg", "font"], ["boxSeg", "box"], ["fsSeg", "fullscreen"]]) {
     $(seg).querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === prefs[key]));
   }
 }
@@ -332,6 +332,11 @@ function setPref(key, value) {
 }
 $("fontSeg").onclick = (e) => { const v = e.target.dataset?.v; if (v) setPref("font", v); };
 $("boxSeg").onclick = (e) => { const v = e.target.dataset?.v; if (v) setPref("box", v); };
+$("fsSeg").onclick = (e) => {
+  const v = e.target.dataset?.v; if (!v) return;
+  setPref("fullscreen", v);
+  if (v === "on") enterFullscreen(); else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+};
 const settingsOpen = () => !$("settings").hidden;
 function openSettings() {
   Sound.ensure();
@@ -365,7 +370,22 @@ document.addEventListener("pointerdown", (e) => {
 Sound.music("menu");
 updateSoundUI();
 
-// Tela cheia; no celular também tenta girar para a horizontal (Android)
+// ---------- Tela cheia no celular ----------
+// Navegadores só permitem entrar em tela cheia a partir de um toque/clique do jogador.
+const isTouch = () => matchMedia("(pointer: coarse)").matches;
+const isStandalone = () => matchMedia("(display-mode: fullscreen), (display-mode: standalone)").matches || navigator.standalone === true;
+const canFullscreen = () => !!document.fullscreenEnabled && !!document.documentElement.requestFullscreen;
+function enterFullscreen() {
+  if (!isTouch() || isStandalone() || !canFullscreen() || document.fullscreenElement || prefs.fullscreen === "off") return;
+  document.documentElement.requestFullscreen({ navigationUI: "hide" }).catch(() => {});
+}
+// Opção no menu e dicas de instalação (iPhone não tem tela cheia para sites)
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+$("fsOpt").classList.toggle("available", canFullscreen() && !isStandalone());
+$("iosTip").classList.toggle("show", isIOS && !canFullscreen() && !isStandalone());
+$("installTip").classList.toggle("show", !isIOS && canFullscreen() && !isStandalone());
+
+// Botão ⛶; no celular também tenta girar para a horizontal (Android)
 $("fsBtn").onclick = async () => {
   if (document.fullscreenElement) return document.exitFullscreen();
   try {
@@ -400,7 +420,7 @@ $("stage").addEventListener("pointerup", (e) => {
   touchStart = null;
   if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) return dx > 0 ? goBack() : advance();
   // Toque parado avança; arrastar na vertical (ex.: rolar o texto da caixa) não faz nada
-  if (Math.abs(dx) < 12 && Math.abs(dy) < 12) advance();
+  if (Math.abs(dx) < 12 && Math.abs(dy) < 12) { enterFullscreen(); advance(); }
 });
 $("stage").addEventListener("pointercancel", () => { touchStart = null; });
 $("stage").addEventListener("contextmenu", (e) => e.preventDefault());

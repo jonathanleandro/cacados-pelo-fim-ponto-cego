@@ -424,3 +424,14 @@ body.box-transparente .choice { background: rgba(10,11,12,.6); }
   #settings .actions .btn:hover { background: transparent; color: inherit; }
   #settings #resumeBtn:hover { color: var(--gold); }
 }
+
+/* Opção de tela cheia e dicas de instalação: só em telas de toque */
+#settings .touch-opt, #settings .tip { display: none; }
+@media (pointer: coarse) {
+  #settings .touch-opt.available { display: grid; }
+  #settings .tip.show { display: block; }
+}
+#settings .tip {
+  margin-top: 14px; padding: 10px 12px; border-radius: 6px; font-size: 13px; line-height: 1.45;
+  background: rgba(240,161,43,.1); border: 1px solid rgba(240,161,43,.3); color: var(--fg);
+}
