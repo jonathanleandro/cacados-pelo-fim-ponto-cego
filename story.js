@@ -617,6 +617,6 @@ const SCENES = {
     endStyle: "gameover",
     endHeading: "Game Over",
     endTitle: "Fora do ar",
-    endNote: "A live foi encerrada antes de descobrirem de onde vinha o sinal.",
+    endNote: "A live foi encerrada antes de descobrirem a verdade",
   },
 };
