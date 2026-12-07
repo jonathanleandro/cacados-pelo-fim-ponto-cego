@@ -58,7 +58,7 @@ function preload(id) {
 }
 
 // Mostra a fala `line` da cena `scene`; a imagem só troca quando a cena muda de imagem
-function render(scene, line, flags, push = true) {
+function render(scene, line, flags, push = true, music) {
   // Cena sem nenhuma fala visível (só falas condicionais) é pulada
   for (let guard = 0; guard < 50 && SCENES[scene]; guard++) {
     const sc = SCENES[scene];
@@ -68,7 +68,10 @@ function render(scene, line, flags, push = true) {
   const s = SCENES[scene];
   if (!s) { console.error("Cena não encontrada:", scene); return; }
   if (push && state) trail.push({ ...state, flags: [...state.flags] });
-  state = { scene, line, flags: [...flags] };
+  // Música: a da cena, ou a que já estava tocando (o histórico guarda qual era)
+  const inherited = music !== undefined ? music : state?.music;
+  state = { scene, line, flags: [...flags], music: s.music || inherited || null };
+  Sound.music(state.music);
 
   if (!imgs[front].src.endsWith(src(s.img))) {
     const back = imgs[1 - front];
@@ -87,6 +90,8 @@ function render(scene, line, flags, push = true) {
     state.flags.push(L.clue);
     if (CLUES[L.clue]) showClueToast(L.clue);
   }
+  // Efeitos sonoros da fala (só ao avançar, não ao voltar)
+  if (push && L.sfx) String(L.sfx).split(",").forEach((n, k) => setTimeout(() => Sound.sfx(n.trim()), k * 250));
   updateClueCount();
   const who = CHARACTERS[L.speaker];
   const box = $("box");
@@ -132,6 +137,7 @@ function typeText(full) {
   if (!full) return finishTyping();
   typing = setInterval(() => {
     i += 1; el.textContent = full.slice(0, i);
+    if (i % 3 === 0 && full[i - 1] !== " ") Sound.sfx("type");
     if (i >= full.length) finishTyping();
   }, 22);
 }
@@ -147,6 +153,7 @@ function finishTyping() {
 const choicesOpen = () => !$("choices").hidden && $("choices").children.length > 0;
 // Escolher liga as pistas da opção e vai para a primeira fala da cena de destino
 function choose(c) {
+  Sound.sfx("choose");
   const flags = [...new Set([...state.flags, ...(c.set || [])])];
   render(c.to, 0, flags);
 }
@@ -167,6 +174,7 @@ function clueItems() {
 function updateClueCount() { $("clueCount").textContent = foundClues().length || ""; }
 let toastTimer = null;
 function showClueToast(k) {
+  Sound.sfx("clue");
   $("toastName").textContent = clueInfo(k).name;
   $("toast").classList.add("on");
   clearTimeout(toastTimer);
@@ -202,7 +210,7 @@ function retryLastChoice() {
   const t = trail[i];
   trail = trail.slice(0, i);
   $("end").classList.add("hidden");
-  render(t.scene, t.line, t.flags, false);
+  render(t.scene, t.line, t.flags, false, t.music);
   finishTyping();
 }
 
@@ -225,6 +233,10 @@ function showEnd() {
   ul.append(...clueItems());
   $("clues").replaceChildren(h, ul);
   $("end").classList.remove("hidden");
+  // Música da tela de fim: a da cena final (endMusic) ou a do tipo de tela
+  const endMusic = s.endMusic || { gameover: "gameover", continua: "continua" }[style];
+  if (endMusic) Sound.music(endMusic);
+  if (style === "gameover") Sound.sfx("powerdown");
   store.clear();
 }
 
@@ -243,7 +255,7 @@ function goBack() {
   if (!$("end").classList.contains("hidden")) { $("end").classList.add("hidden"); store.set({ ...state, trail }); return; }
   if (!trail.length) return;
   const prev = trail.pop();
-  render(prev.scene, prev.line, prev.flags, false);
+  render(prev.scene, prev.line, prev.flags, false, prev.music);
 }
 // Um save só vale se a cena existe e a fala está entre as visíveis
 function validSave(v) {
@@ -251,12 +263,13 @@ function validSave(v) {
     && v.line >= 0 && v.line < Math.max(1, visibleLines(v.scene, v.flags).length);
 }
 function start(fresh) {
+  Sound.ensure();
   const saved = store.get();
   $("title").classList.add("hidden"); $("end").classList.add("hidden");
   state = null;
   if (!fresh && validSave(saved)) {
     trail = (saved.trail || []).filter(validSave);
-    render(saved.scene, saved.line, saved.flags, false);
+    render(saved.scene, saved.line, saved.flags, false, saved.music);
   } else { trail = []; render(STORY.start, 0, []); }
 }
 
@@ -265,6 +278,7 @@ function openMenu() {
   $("continueBtn").hidden = !validSave(store.get());
   $("end").classList.add("hidden"); $("title").classList.remove("hidden");
   $("menuBtn").hidden = true; closeNotebook();
+  Sound.music("menu");
 }
 const startGame = (fresh) => { start(fresh); $("menuBtn").hidden = false; };
 
@@ -281,11 +295,36 @@ $("backBtn").onclick = goBack;
 $("notebookBtn").onclick = () => notebookOpen() ? closeNotebook() : openNotebook();
 $("notebookClose").onclick = closeNotebook;
 $("notebook").addEventListener("pointerdown", (e) => { if (e.target === $("notebook")) closeNotebook(); });
+// ---------- Som ----------
+let soundPanelJustClosed = false;
+function updateSoundUI() {
+  const m = Sound.settings.muted;
+  $("soundBtn").textContent = m ? "🔇" : "🔊";
+  $("titleSound").textContent = m ? "🔇 Som desligado" : "🔊 Som ligado";
+  $("musicVol").value = Sound.settings.music;
+  $("sfxVol").value = Sound.settings.sfx;
+  $("muteChk").checked = m;
+}
+function toggleMute() { Sound.ensure(); Sound.set("muted", !Sound.settings.muted); updateSoundUI(); }
+$("soundBtn").onclick = (e) => { e.stopPropagation(); Sound.ensure(); $("soundPanel").hidden = !$("soundPanel").hidden; };
+$("titleSound").onclick = toggleMute;
+$("musicVol").oninput = (e) => { Sound.set("music", +e.target.value); };
+$("sfxVol").oninput = (e) => { Sound.set("sfx", +e.target.value); Sound.sfx("click"); };
+$("muteChk").onchange = (e) => { Sound.set("muted", e.target.checked); updateSoundUI(); };
+document.addEventListener("pointerdown", (e) => {
+  Sound.ensure(); // o navegador só libera o som depois de uma interação
+  // Clicar fora do painel de som só fecha o painel (não avança a história)
+  if (!$("soundPanel").hidden && !e.target.closest("#soundPanel, #soundBtn")) { $("soundPanel").hidden = true; soundPanelJustClosed = true; setTimeout(() => { soundPanelJustClosed = false; }, 0); }
+}, true);
+Sound.music("menu");
+updateSoundUI();
+
 $("fsBtn").onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
 
 // Mouse: qualquer botão avança (o botão lateral "voltar" do mouse volta)
 $("stage").addEventListener("pointerdown", (e) => {
   if (e.target.closest(".choice")) return;
+  if (soundPanelJustClosed) { soundPanelJustClosed = false; return; }
   if (e.button === 3) goBack(); else advance();
 });
 $("stage").addEventListener("contextmenu", (e) => e.preventDefault());
@@ -295,7 +334,7 @@ window.addEventListener("mouseup", (e) => { if (e.button === 3 || e.button === 4
 // Roda do mouse: para baixo avança, para cima volta
 let wheelLock = 0;
 window.addEventListener("wheel", (e) => {
-  if (e.target.closest?.("#editor, #notebook") || !inGame() || Math.abs(e.deltaY) < 4) return;
+  if (e.target.closest?.("#editor, #notebook, #soundPanel") || !inGame() || Math.abs(e.deltaY) < 4) return;
   e.preventDefault();
   const now = Date.now();
   if (now < wheelLock) return;
@@ -312,6 +351,7 @@ document.addEventListener("keydown", (e) => {
   // Com o caderno aberto, qualquer tecla só o fecha; P abre/fecha
   if (notebookOpen()) return closeNotebook();
   if (e.key.toLowerCase() === "p") return openNotebook();
+  if (e.key.toLowerCase() === "m") return toggleMute();
   if (e.key === "ArrowLeft" || e.key === "Backspace") return goBack();
   if (e.key === "Escape") return openMenu();
   if (choicesOpen() && /^[1-9]$/.test(e.key)) { const c = SCENES[state.scene].choices[+e.key - 1]; if (c) choose(c); return; }

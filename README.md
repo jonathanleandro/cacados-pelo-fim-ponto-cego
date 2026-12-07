@@ -52,6 +52,9 @@ cena_x: {
 - **`if`** — condição para a fala aparecer, com pistas ou marcas: `"x"`, `"!x"` (não tem), `"a|b"` (qualquer uma), `"a&b"` (as duas).
   Uma cena em que nenhuma fala aparece (só falas condicionais) é pulada.
 - **`pos: "top"`** — mostra a caixa no alto da tela (na fala ou na cena inteira).
+- **`sfx`** — efeito sonoro ao mostrar a fala (`"siren"`, ou vários: `"brake,flicker"`).
+- **`music`** (na cena) — música a partir desta cena; continua nas seguintes até outra cena trocar.
+  `"none"` = silêncio.
 - **`next`** — próxima cena depois da última fala.
 - **`choices`** — botões que aparecem depois da última fala. **`set`** liga marcas de decisão (`FLAGS`).
 - **`end: true`** — tela de fim, que mostra as pistas descobertas. Opções:
@@ -86,11 +89,21 @@ const FLAGS = {
 - **Marcas** são ligadas pelas escolhas (`set`) e só servem para condições; o jogador não as vê.
 - Voltar (←) desfaz pistas e marcas obtidas depois daquele ponto.
 
+## Som
+
+Músicas e efeitos são gerados no próprio navegador (`audio.js`, Web Audio): não há arquivos de áudio
+nem direitos autorais. Músicas: `menu`, `rua`, `misterio`, `tensao`, `continua`, `gameover`.
+Efeitos: `click`, `choose`, `clue`, `type`, `live`, `siren`, `bark`, `static`, `glitch`, `vibrate`,
+`heart`, `brake`, `flicker`, `crowd`, `news`, `powerdown`.
+
+Para trocar uma música sintetizada por um arquivo, coloque-o em `audio/` e registre em `AUDIO_FILES`
+no início de `audio.js` (ex.: `rua: "audio/minha_musica.mp3"`). O jogador controla o volume no botão 🔊.
+
 ## Controles
 
 Clique (qualquer botão do mouse), roda do mouse para baixo ou qualquer tecla avançam; roda para cima,
 `←` ou `Backspace` voltam (inclusive desfazendo as pistas de uma escolha); `1`–`9` escolhem;
-`P` ou o botão 🔎 abrem o caderno de pistas; `Esc` ou o botão **Menu** voltam ao menu.
+`P` ou o botão 🔎 abrem o caderno de pistas; `M` liga/desliga o som; `Esc` ou o botão **Menu** voltam ao menu.
 
 ## Validar o roteiro
 

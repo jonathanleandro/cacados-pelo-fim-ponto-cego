@@ -277,6 +277,8 @@
       "//               clue:    pista revelada quando esta fala aparece (chave de CLUES)",
       "//               if:      só aparece com a pista/marca: \"x\", \"!x\" (sem), \"a|b\" (qualquer), \"a&b\" (as duas)",
       "//               pos:     \"top\" para a caixa no alto da tela",
+      "//               sfx:     efeito sonoro ao mostrar a fala (ex.: \"siren\" ou \"static,glitch\")",
+      "//    music:   música a partir desta cena (continua nas seguintes; \"none\" = silêncio)",
       "//    next:    próxima cena (depois da última fala)",
       "//    choices: [{ label, to, set? }] — set: marcas de decisão que a escolha liga",
       "//    end:     true → tela de fim",
@@ -310,12 +312,14 @@
     Object.entries(SCENES).forEach(([id, s], i) => {
       if (i) out.push("");
       out.push(`  ${key(id)}: {`, `    img: ${q(s.img || "")},`);
+      if (s.music) out.push(`    music: ${q(s.music)},`);
       if (s.pos) out.push(`    pos: ${q(s.pos)},`);
       out.push("    lines: [");
       for (const l of linesOf(s)) {
         const parts = [`speaker: ${q(l.speaker || "")}`];
         if (l.name) parts.push(`name: ${q(l.name)}`);
         if (l.clue) parts.push(`clue: ${q(l.clue)}`);
+        if (l.sfx) parts.push(`sfx: ${q(l.sfx)}`);
         if (l.if) parts.push(`if: ${q(l.if)}`);
         if (l.pos) parts.push(`pos: ${q(l.pos)}`);
         parts.push(`text: ${q(l.text || "")}`);
@@ -330,7 +334,7 @@
         out.push("    ],");
       } else if (s.end) {
         out.push("    end: true,");
-        for (const k of ["endStyle", "endKicker", "endHeading", "endTitle", "endNote"]) {
+        for (const k of ["endStyle", "endKicker", "endHeading", "endTitle", "endNote", "endMusic"]) {
           if (s[k] != null && s[k] !== "") out.push(`    ${k}: ${q(s[k])},`);
         }
       } else out.push(`    next: ${q(s.next || "")},`);
@@ -354,6 +358,7 @@
     if (!SCENES[STORY.start]) err(null, `A cena inicial "${STORY.start}" não existe`);
     for (const [id, s] of Object.entries(SCENES)) {
       if (!s.img) err(id, "sem imagem");
+      if (s.music && s.music !== "none" && !Sound.TRACKS[s.music] && !AUDIO_FILES[s.music]) warn(id, `música "${s.music}" não existe`);
       else if (images.length && !images.includes(s.img)) err(id, `imagem "${s.img}" não existe`);
       const lines = linesOf(s);
       if (!lines.length) err(id, "não tem falas");
@@ -361,6 +366,7 @@
         if (l.speaker && !CHARACTERS[l.speaker]) err(id, `fala ${i + 1}: personagem "${l.speaker}" não existe`);
         condTokens(l.if).forEach(f => { if (!isKnown(f)) err(id, `fala ${i + 1}: a condição usa "${f}", que não é pista nem marca`); });
         if (l.clue && !CLUES[l.clue]) err(id, `fala ${i + 1}: revela a pista "${l.clue}", que não existe`);
+        if (l.sfx) String(l.sfx).split(",").map(x => x.trim()).forEach(n => { if (!Sound.SFX[n]) warn(id, `fala ${i + 1}: efeito sonoro "${n}" não existe`); });
         if (!l.text?.trim()) warn(id, `fala ${i + 1} está vazia`);
         else if (l.text.length > 230) warn(id, `fala ${i + 1} é longa (${l.text.length} caracteres)`);
       });
@@ -623,6 +629,13 @@
         oninput: (e) => { l.text = e.target.value; changed(); } }),
       speakerNameRow(l),
       h("div", { class: "row cond" },
+        h("span", { class: "muted", style: "white-space:nowrap" }, "🔈 Som:"),
+        h("select", { class: "grow", value: l.sfx || "", onchange: (e) => { if (e.target.value) l.sfx = e.target.value; else delete l.sfx; changed(); if (e.target.value) { Sound.ensure(); Sound.sfx(e.target.value.split(",")[0]); } } },
+          opt("", "nenhum", l.sfx || ""),
+          Object.entries(Sound.SFX).map(([k, v]) => opt(k, v.label, l.sfx)),
+          l.sfx && !Sound.SFX[l.sfx] ? opt(l.sfx, l.sfx.includes(",") ? `vários: ${l.sfx}` : `⚠ ${l.sfx}`, l.sfx) : null),
+        l.sfx ? h("button", { class: "icon", title: "Ouvir", onclick: () => { Sound.ensure(); l.sfx.split(",").forEach((n, k) => setTimeout(() => Sound.sfx(n.trim()), k * 250)); } }, "▶") : null),
+      h("div", { class: "row cond" },
         h("span", { class: "muted", style: "white-space:nowrap" }, "🔎 Revela:"),
         h("select", { class: "grow", value: l.clue || "", onchange: (e) => { if (e.target.value) l.clue = e.target.value; else delete l.clue; changed(true); } },
           opt("", "nenhuma pista", l.clue || ""),
@@ -705,6 +718,13 @@
           (images.includes(s.img) ? [] : [opt(s.img, `⚠ ${s.img || "(nenhuma)"}`, s.img)]), images.map(n => opt(n, n, s.img))),
         h("button", { onclick: () => fileInput.click(), title: "Envia uma imagem do seu computador para o GitHub" }, "Enviar nova…"), fileInput),
       h("img", { class: "ed-thumb", src: src(s.img), alt: "" }),
+
+      h("label", {}, "Música a partir desta cena"),
+      h("select", { value: s.music || "", onchange: (e) => { if (e.target.value) s.music = e.target.value; else delete s.music; changed(); } },
+        opt("", "— continua a música anterior —", s.music || ""),
+        opt("none", "Silêncio", s.music || ""),
+        Object.entries(Sound.TRACKS).map(([k, v]) => opt(k, v.label, s.music)),
+        Object.keys(AUDIO_FILES).filter(k => !Sound.TRACKS[k]).map(k => opt(k, `${k} (arquivo)`, s.music))),
 
       h("h3", {}, "Pistas e marcas no teste", h("small", {}, "clique para ligar/desligar")),
       h("div", { class: "chips" }, [...Object.keys(CLUES), ...Object.keys(FLAG_INFO)].map(k => h("button", { class: "chip", "data-flag": k, title: clueName(k),

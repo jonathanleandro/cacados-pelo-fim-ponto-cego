@@ -32,12 +32,20 @@
   </div>
 
   <div id="controls">
+    <button id="soundBtn" title="Som (M liga/desliga)">🔊</button>
     <button id="notebookBtn" title="Caderno de pistas (P)">🔎<span class="count" id="clueCount"></span></button>
     <button id="backBtn" title="Voltar (←)">↩</button>
     <button id="fsBtn" title="Tela cheia">⛶</button>
   </div>
 
   <button id="menuBtn" title="Voltar ao menu (Esc)">☰ MENU</button>
+
+  <section id="soundPanel" hidden>
+    <strong>Som</strong>
+    <label>Música <input type="range" id="musicVol" min="0" max="1" step="0.05"></label>
+    <label>Efeitos <input type="range" id="sfxVol" min="0" max="1" step="0.05"></label>
+    <label class="check"><input type="checkbox" id="muteChk"> Silenciar tudo</label>
+  </section>
 
   <div id="toast" role="status" aria-live="polite"><span class="icon">🔎</span><div><small>Pista descoberta</small><strong id="toastName"></strong></div></div>
 
@@ -54,7 +62,8 @@
       <img class="logo" src="img/logo-ponto-cego-v2.webp" alt="Ponto Cego">
       <button class="btn" id="startBtn">Começar</button>
       <button class="btn" id="continueBtn" hidden>Continuar</button>
-      <small>Avance com clique, roda do mouse ou qualquer tecla · volte com ← ou rolando para cima · P abre o caderno de pistas</small>
+      <button class="sound-toggle" id="titleSound"></button>
+      <small>Avance com clique, roda do mouse ou qualquer tecla · volte com ← ou rolando para cima · P abre o caderno de pistas · M liga/desliga o som</small>
     </div>
   </section>
 
@@ -74,6 +83,7 @@
 
   <script>
     document.write('<script src="story.js?t=' + ASSET_V + '"><\/script>');
+    document.write('<script src="audio.js?t=' + ASSET_V + '"><\/script>');
     document.write('<script src="engine.js?t=' + ASSET_V + '"><\/script>');
   </script>
 </body>
