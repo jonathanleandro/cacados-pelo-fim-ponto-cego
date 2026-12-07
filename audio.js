@@ -27,7 +27,13 @@ const Sound = (() => {
       if (!AC) return false;
       ctx = new AC();
       master = ctx.createGain(); master.connect(ctx.destination);
-      musicGain = ctx.createGain(); musicGain.connect(master);
+      // Compressor da música: deixa o volume mais constante e mais alto
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -24; comp.knee.value = 12; comp.ratio.value = 4;
+      comp.attack.value = 0.01; comp.release.value = 0.3;
+      const makeup = ctx.createGain(); makeup.gain.value = 2.2;
+      comp.connect(makeup); makeup.connect(master);
+      musicGain = ctx.createGain(); musicGain.connect(comp);
       sfxGain = ctx.createGain(); sfxGain.connect(master);
       // Eco suave para a música
       delayIn = ctx.createGain(); delayIn.gain.value = 0.28;
@@ -48,7 +54,7 @@ const Sound = (() => {
     if (!ctx) return;
     const t = ctx.currentTime;
     master.gain.setTargetAtTime(settings.muted ? 0 : 1, t, 0.05);
-    musicGain.gain.setTargetAtTime(settings.music * 0.9, t, 0.05);
+    musicGain.gain.setTargetAtTime(settings.music, t, 0.05);
     sfxGain.gain.setTargetAtTime(settings.sfx, t, 0.05);
   }
 
@@ -80,15 +86,17 @@ const Sound = (() => {
     s.connect(f); f.connect(g); g.connect(dest);
     s.start(t, Math.random()); s.stop(t + dur + 0.05);
   }
-  const kick = (d, t, vol = 0.5) => tone(d, { freq: 120, slide: 42, t, dur: 0.14, vol, release: 0.12 });
+  // Bumbo com "clique" de ataque, que aparece mesmo em caixas pequenas
+  const kick = (d, t, vol = 0.5) => { tone(d, { freq: 150, slide: 50, t, dur: 0.14, vol, release: 0.12 }); noise(d, { t, dur: 0.02, vol: vol * 0.25, type: "bandpass", freq: 2500, q: 1 }); };
   const hat = (d, t, vol = 0.05) => noise(d, { t, dur: 0.05, vol, freq: 7000 });
   const snare = (d, t, vol = 0.12) => noise(d, { t, dur: 0.16, vol, type: "bandpass", freq: 1800, q: 0.6 });
-  function pad(d, notes, t, dur, { vol = 0.035, cutoff = 900, attack = 1.5 } = {}) {
+  function pad(d, notes, t, dur, { vol = 0.05, cutoff = 2000, attack = 1.5 } = {}) {
     for (const n of notes) for (const det of [-7, 7]) tone(d, { freq: mtof(n), t, dur, type: "sawtooth", vol, attack, release: 1.6, cutoff, detune: det });
   }
-  const pluck = (d, n, t, { vol = 0.05, type = "square", cutoff = 1800, send = 0.5, dur = 0.12 } = {}) =>
+  const pluck = (d, n, t, { vol = 0.07, type = "square", cutoff = 2600, send = 0.5, dur = 0.12 } = {}) =>
     tone(d, { freq: mtof(n), t, dur, type, vol, release: 0.18, cutoff, send });
 
+  const bass = (d, n, t, dur, vol = 0.14) => { tone(d, { freq: mtof(n), t, dur, type: "triangle", vol, release: 0.3 }); tone(d, { freq: mtof(n + 12), t, dur, type: "sawtooth", vol: vol * 0.25, cutoff: 900, release: 0.3 }); };
   // ---------- Trilhas (16 passos por compasso) ----------
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
   const TRACKS = {
@@ -96,8 +104,8 @@ const Sound = (() => {
       label: "Menu · cidade à noite", bpm: 64,
       step(d, i, t, sp) {
         const ch = [[57, 60, 64], [53, 57, 60], [50, 53, 57], [52, 56, 59]][Math.floor(i / 32) % 4];
-        if (i % 32 === 0) { pad(d, ch, t, sp * 30, { cutoff: 800 }); tone(d, { freq: mtof(ch[0] - 24), t, dur: sp * 30, vol: 0.1, attack: 1, release: 1.5 }); }
-        if (i % 4 === 2 && Math.random() < 0.4) pluck(d, pick(ch) + 12, t, { type: "triangle", vol: 0.045, cutoff: 3000, dur: 0.3 });
+        if (i % 32 === 0) { pad(d, ch, t, sp * 30, { cutoff: 1800, vol: 0.06 }); pad(d, [ch[1] + 12, ch[2] + 12], t, sp * 30, { cutoff: 3000, vol: 0.025, attack: 2.5 }); bass(d, ch[0] - 12, t, sp * 30, 0.12); }
+        if (i % 4 === 2 && Math.random() < 0.5) pluck(d, pick(ch) + 12, t, { type: "triangle", vol: 0.09, cutoff: 4000, dur: 0.3, send: 0.7 });
       },
     },
     rua: {
@@ -106,11 +114,11 @@ const Sound = (() => {
         const ch = [[57, 60, 64, 67], [50, 53, 57, 60], [55, 59, 62, 65], [48, 52, 55, 59]][Math.floor(i / 16) % 4];
         const s = i % 16;
         if (s === 0 || s === 10) kick(d, t, 0.42);
-        if (s === 4 || s === 12) snare(d, t, 0.07);
-        if (s % 2 === 0) hat(d, t, s % 4 === 2 ? 0.04 : 0.02);
-        if (s % 2 === 0) pluck(d, ch[(i / 2) % ch.length] + 12, t, { vol: 0.03, cutoff: 1600, send: 0.35 });
-        if (s === 0 || s === 6 || s === 8) tone(d, { freq: mtof(ch[0] - 12), t, dur: sp * 2.5, type: "triangle", vol: 0.16 });
-        if (s === 0) pad(d, ch, t, sp * 15, { vol: 0.016, cutoff: 1100, attack: 0.4 });
+        if (s === 4 || s === 12) snare(d, t, 0.12);
+        if (s % 2 === 0) hat(d, t, s % 4 === 2 ? 0.07 : 0.035);
+        if (s % 2 === 0) pluck(d, ch[(i / 2) % ch.length] + 12, t, { vol: 0.06, cutoff: 2800, send: 0.35 });
+        if (s === 0 || s === 6 || s === 8) bass(d, ch[0] - 12, t, sp * 2.5, 0.16);
+        if (s === 0) pad(d, ch, t, sp * 15, { vol: 0.03, cutoff: 2200, attack: 0.4 });
       },
     },
     misterio: {
@@ -119,32 +127,32 @@ const Sound = (() => {
         const bar = Math.floor(i / 16) % 8, s = i % 16;
         const ch = bar < 4 ? [50, 53, 57, 60, 64] : [43, 46, 50, 53, 57];
         if (s % 4 === 0) kick(d, t, 0.3);
-        if (s % 4 === 2) hat(d, t, 0.03);
-        if (s === 2 || s === 10) for (const n of ch) tone(d, { freq: mtof(n), t, dur: 0.09, type: "sawtooth", vol: 0.022, cutoff: 1000, release: 0.25, send: 0.9 });
-        if (s === 0) tone(d, { freq: mtof(ch[0] - 12), t, dur: sp * 15, vol: 0.12, attack: 0.05, release: 0.3 });
+        if (s % 4 === 2) hat(d, t, 0.05);
+        if (s === 2 || s === 10) for (const n of ch) tone(d, { freq: mtof(n + 12), t, dur: 0.16, type: "sawtooth", vol: 0.06, cutoff: 2600, release: 0.35, send: 0.9 });
+        if (s === 0) bass(d, ch[0], t, sp * 15, 0.12);
       },
     },
     tensao: {
       label: "Tensão · telas tomadas", bpm: 60,
       start(d) {
         const nodes = [];
-        for (const [f, det] of [[55, 0], [58.27, 4]]) {
+        for (const [f, det] of [[110, 0], [116.54, 4], [220, -6]]) {
           const o = ctx.createOscillator(); o.type = "sawtooth"; o.frequency.value = f; o.detune.value = det;
-          const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 180;
-          const g = ctx.createGain(); g.gain.value = 0.06;
+          const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 900;
+          const g = ctx.createGain(); g.gain.value = 0.045;
           o.connect(lp); lp.connect(g); g.connect(d); o.start(); nodes.push(o);
         }
         const n = ctx.createBufferSource(); n.buffer = noiseBuf; n.loop = true;
         const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 400; bp.Q.value = 3;
         const lfo = ctx.createOscillator(); lfo.frequency.value = 0.07;
         const lg = ctx.createGain(); lg.gain.value = 300; lfo.connect(lg); lg.connect(bp.frequency);
-        const ng = ctx.createGain(); ng.gain.value = 0.03;
+        const ng = ctx.createGain(); ng.gain.value = 0.07;
         n.connect(bp); bp.connect(ng); ng.connect(d); n.start(); lfo.start(); nodes.push(n, lfo);
         return () => nodes.forEach(x => { try { x.stop(); } catch {} });
       },
       step(d, i, t) {
-        if (i % 16 === 0) { tone(d, { freq: 46, t, dur: 0.12, vol: 0.25, release: 0.3 }); tone(d, { freq: 44, t: t + 0.28, dur: 0.1, vol: 0.18, release: 0.3 }); }
-        if (i % 32 === 24 && Math.random() < 0.7) tone(d, { freq: pick([1760, 2093, 1661]), t, dur: 0.05, vol: 0.025, release: 0.8, send: 1 });
+        if (i % 16 === 0) { kick(d, t, 0.35); kick(d, t + 0.28, 0.25); }
+        if (i % 32 === 24 && Math.random() < 0.8) tone(d, { freq: pick([1760, 2093, 1661]), t, dur: 0.05, vol: 0.05, release: 0.8, send: 1 });
       },
     },
     continua: {
@@ -153,20 +161,20 @@ const Sound = (() => {
         const ch = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]][Math.floor(i / 16) % 4];
         const s = i % 16;
         if (s % 4 === 0) kick(d, t, 0.5);
-        if (s % 4 === 2) hat(d, t, 0.05);
-        if (s === 4 || s === 12) snare(d, t, 0.1);
-        if (s % 2 === 0) tone(d, { freq: mtof(ch[0] - 24), t, dur: sp * 0.9, type: "sawtooth", vol: 0.07, cutoff: 400 });
+        if (s % 4 === 2) hat(d, t, 0.08);
+        if (s === 4 || s === 12) snare(d, t, 0.14);
+        if (s % 2 === 0) bass(d, ch[0] - 12, t, sp * 0.9, 0.13);
         const arp = [...ch, ch[1] + 12, ch[0] + 12];
-        pluck(d, arp[i % arp.length] + 12, t, { vol: 0.025, cutoff: 2200, send: 0.3, dur: 0.06 });
-        if (s === 0) pad(d, ch, t, sp * 15, { vol: 0.022, cutoff: 1400, attack: 0.3 });
+        pluck(d, arp[i % arp.length] + 12, t, { vol: 0.05, cutoff: 3200, send: 0.3, dur: 0.06 });
+        if (s === 0) pad(d, ch, t, sp * 15, { vol: 0.035, cutoff: 2400, attack: 0.3 });
       },
     },
     gameover: {
       label: "Game over · descida", bpm: 50,
       step(d, i, t, sp) {
         const ch = [[57, 60, 64], [56, 59, 63], [55, 58, 62], [52, 55, 59]][Math.floor(i / 32) % 4];
-        if (i % 32 === 0) { pad(d, ch, t, sp * 30, { cutoff: 600, vol: 0.04, attack: 2 }); tone(d, { freq: mtof(ch[0] - 24), t, dur: sp * 30, vol: 0.12, attack: 1.5, release: 2 }); }
-        if (i % 16 === 8) tone(d, { freq: mtof(ch[2] + 12), t, dur: 0.4, vol: 0.03, release: 1.5, send: 1 });
+        if (i % 32 === 0) { pad(d, ch, t, sp * 30, { cutoff: 1400, vol: 0.06, attack: 2 }); bass(d, ch[0] - 12, t, sp * 30, 0.12); }
+        if (i % 16 === 8) tone(d, { freq: mtof(ch[2] + 12), t, dur: 0.4, vol: 0.07, release: 1.5, send: 1 });
       },
     },
   };
