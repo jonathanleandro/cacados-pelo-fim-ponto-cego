@@ -101,6 +101,10 @@ no início de `audio.js` (ex.: `rua: "audio/minha_musica.mp3"`). O jogador contr
 
 ## Controles
 
+**Celular/tablet:** toque para avançar, deslize para a direita para voltar (para a esquerda avança).
+Em pé, a imagem fica em cima e o texto embaixo; deitado, a imagem ocupa a tela inteira.
+
+**Computador:** 
 Clique (qualquer botão do mouse), roda do mouse para baixo ou qualquer tecla avançam; roda para cima,
 `←` ou `Backspace` voltam (inclusive desfazendo as pistas de uma escolha); `1`–`9` escolhem;
 `P` ou o botão 🔎 abrem o caderno de pistas; `M` liga/desliga o som; `Esc` ou o botão **Menu** voltam ao menu.

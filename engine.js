@@ -77,6 +77,8 @@ function render(scene, line, flags, push = true, music) {
     const back = imgs[1 - front];
     back.src = src(s.img);
     back.onload = () => {
+      // Proporção da imagem: no celular em pé, a área da imagem acompanha o formato dela
+      document.documentElement.style.setProperty("--img-ar", (back.naturalWidth / back.naturalHeight).toFixed(4));
       back.classList.add("on"); imgs[front].classList.remove("on");
       front = 1 - front;
     };
@@ -319,14 +321,44 @@ document.addEventListener("pointerdown", (e) => {
 Sound.music("menu");
 updateSoundUI();
 
-$("fsBtn").onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+// Tela cheia; no celular também tenta girar para a horizontal (Android)
+$("fsBtn").onclick = async () => {
+  if (document.fullscreenElement) return document.exitFullscreen();
+  try {
+    await document.documentElement.requestFullscreen();
+    if (matchMedia("(pointer: coarse)").matches) await screen.orientation?.lock?.("landscape");
+  } catch {}
+};
+if (!document.fullscreenEnabled) $("fsBtn").hidden = true; // iPhone não permite tela cheia em páginas
+
+// Dica de girar o celular: em pé, uma vez por visita
+let rotateDismissed = false;
+const portraitTouch = () => matchMedia("(pointer: coarse) and (max-aspect-ratio: 4/5)").matches;
+function updateRotateHint() {
+  $("rotateHint").hidden = rotateDismissed || !portraitTouch() || !inGame();
+}
+$("rotateClose").onclick = (e) => { e.stopPropagation(); rotateDismissed = true; updateRotateHint(); };
+addEventListener("resize", updateRotateHint);
+setInterval(updateRotateHint, 1500);
 
 // Mouse: qualquer botão avança (o botão lateral "voltar" do mouse volta)
+// Toque: tocar avança, deslizar para a direita volta, para a esquerda avança
+let touchStart = null;
 $("stage").addEventListener("pointerdown", (e) => {
   if (e.target.closest(".choice")) return;
   if (soundPanelJustClosed) { soundPanelJustClosed = false; return; }
+  if (e.pointerType === "touch" || e.pointerType === "pen") { touchStart = { x: e.clientX, y: e.clientY }; return; }
   if (e.button === 3) goBack(); else advance();
 });
+$("stage").addEventListener("pointerup", (e) => {
+  if (!touchStart || e.target.closest?.(".choice")) { touchStart = null; return; }
+  const dx = e.clientX - touchStart.x, dy = e.clientY - touchStart.y;
+  touchStart = null;
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) return dx > 0 ? goBack() : advance();
+  // Toque parado avança; arrastar na vertical (ex.: rolar o texto da caixa) não faz nada
+  if (Math.abs(dx) < 12 && Math.abs(dy) < 12) advance();
+});
+$("stage").addEventListener("pointercancel", () => { touchStart = null; });
 $("stage").addEventListener("contextmenu", (e) => e.preventDefault());
 // impede que os botões laterais do mouse saiam da página
 window.addEventListener("mouseup", (e) => { if (e.button === 3 || e.button === 4) e.preventDefault(); });

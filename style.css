@@ -262,3 +262,95 @@ button { font: inherit; color: inherit; cursor: pointer; }
   border: 1px solid rgba(255,255,255,.2); background: transparent; color: var(--muted); font-size: 13px;
 }
 #title .sound-toggle:hover { color: var(--fg); border-color: var(--gold); }
+
+/* =====================================================================
+   CELULAR E TABLET
+   ===================================================================== */
+:root {
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+}
+html, body { height: 100%; overscroll-behavior: none; }
+body { touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
+#controls { top: calc(12px + var(--safe-t)); right: calc(12px + var(--safe-r)); }
+#menuBtn { top: calc(12px + var(--safe-t)); left: calc(12px + var(--safe-l)); }
+#soundPanel { top: calc(60px + var(--safe-t)); right: calc(12px + var(--safe-r)); max-width: calc(100vw - 24px); }
+.screen { padding: calc(16px + var(--safe-t)) calc(16px + var(--safe-r)) calc(16px + var(--safe-b)) calc(16px + var(--safe-l)); }
+#box { bottom: calc(28px + var(--safe-b)); }
+
+/* Dicas de controle: teclado/mouse ou toque */
+.touch-only { display: none; }
+@media (pointer: coarse) {
+  .touch-only { display: inline; }
+  .mouse-only { display: none; }
+  .hint .mouse-only { display: none; }
+  /* Alvos de toque maiores */
+  #controls button { width: 44px; height: 44px; }
+  #menuBtn { height: 44px; }
+  .choice { min-height: 48px; }
+}
+
+/* Telas estreitas: botões do topo menores para caberem todos */
+@media (max-width: 420px) {
+  #controls { gap: 4px; right: calc(8px + var(--safe-r)); }
+  #controls button { width: 40px; height: 40px; font-size: 16px; }
+  #menuBtn { left: calc(8px + var(--safe-l)); padding: 0 12px; font-size: 13px; }
+}
+
+/* ---------- Em pé (retrato): imagem em cima, texto embaixo ---------- */
+@media (max-aspect-ratio: 4/5) {
+  :root {
+    --bar: calc(64px + var(--safe-t));                       /* espaço dos botões do topo */
+    --box-h: clamp(200px, 36dvh, 340px);                     /* caixa de texto fixa embaixo */
+    --area-h: calc(100dvh - var(--bar) - var(--box-h) - 24px - var(--safe-b)); /* espaço da imagem */
+  }
+  /* Imagem: o maior possível no espaço de cima, sem cortar; o fundo desfocado preenche o resto */
+  #stage .layer:not(.backdrop) {
+    inset: auto; top: var(--bar); left: 0; width: 100%; height: var(--area-h);
+    object-fit: contain; object-position: center;
+  }
+  #stage .backdrop { filter: blur(24px) brightness(.45); }
+  /* Caixa de texto: altura fixa embaixo (não pula entre falas), rola se o texto for longo */
+  #box, #box.top {
+    top: auto; bottom: calc(12px + var(--safe-b)); height: var(--box-h); max-height: none;
+    left: calc(12px + var(--safe-l)); right: calc(12px + var(--safe-r)); width: auto; transform: none;
+    overflow-y: auto; overscroll-behavior: contain;
+    min-height: 0; padding: 14px 16px 30px; font-size: 16px; line-height: 1.5;
+  }
+  /* Etiqueta do nome dentro da caixa (fora dela seria cortada pela rolagem) */
+  #speaker { position: static; display: inline-block; transform: none; margin-bottom: 8px; }
+  .hint { position: sticky; display: block; text-align: right; bottom: -22px; margin-top: 8px; }
+  .hint[hidden] { display: none; }
+  #choices { flex-direction: column; }
+  .choice { flex: none; width: 100%; }
+  #toast { top: calc(var(--bar) + 8px); }
+}
+
+/* ---------- Deitado com pouca altura (celular na horizontal) ---------- */
+@media (max-height: 480px) and (min-aspect-ratio: 4/5) {
+  #box { bottom: calc(6px + var(--safe-b)); width: min(960px, calc(100% - 24px - var(--safe-l) - var(--safe-r))); }
+  #choices { flex-wrap: nowrap; }
+  .choice { flex: 1 1 0; }
+  #title .logo { width: min(60vw, 55vh * 1.27); margin-bottom: 14px; }
+  .screen h1 { font-size: clamp(40px, 14vh, 90px); }
+}
+
+/* Tela de fim e títulos em telas estreitas */
+@media (max-width: 600px) {
+  .screen .btn { display: block; width: min(100%, 320px); margin: 10px auto 0 !important; }
+  #title .btn:first-of-type { margin-top: 0 !important; }
+  #clues { margin-top: 20px; }
+  .clue-list li { font-size: 13px; }
+}
+
+/* Dica para girar o celular */
+#rotateHint {
+  position: fixed; left: 50%; top: calc(64px + var(--safe-t)); transform: translateX(-50%); z-index: 9; /* abaixo das telas de menu/fim */
+  display: flex; gap: 10px; align-items: center; padding: 10px 14px; border-radius: 20px;
+  background: rgba(10,11,12,.94); border: 1px solid rgba(255,255,255,.15); font-size: 13px; color: var(--muted);
+  white-space: nowrap;
+}
+#rotateHint[hidden] { display: none; }
+#rotateHint button { border: 0; background: none; color: var(--fg); font-size: 16px; padding: 0 2px; }

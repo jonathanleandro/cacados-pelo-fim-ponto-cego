@@ -2,7 +2,11 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#07080a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Caçados Pelo Fim – Ponto Cego</title>
   <meta name="description" content="Caçados Pelo Fim – Ponto Cego: uma história interativa.">
   <meta property="og:title" content="Caçados Pelo Fim – Ponto Cego">
@@ -27,7 +31,7 @@
       <span id="speaker"></span>
       <p id="text"></p>
       <div id="choices"></div>
-      <span class="hint" id="hint">clique ou role para continuar ▸</span>
+      <span class="hint" id="hint"><span class="mouse-only">clique ou role para continuar ▸</span><span class="touch-only">toque para continuar ▸</span></span>
     </div>
   </div>
 
@@ -47,6 +51,8 @@
     <label class="check"><input type="checkbox" id="muteChk"> Silenciar tudo</label>
   </section>
 
+  <div id="rotateHint" hidden>📱↻ Gire o celular para ver as imagens maiores <button id="rotateClose" title="Fechar">✕</button></div>
+
   <div id="toast" role="status" aria-live="polite"><span class="icon">🔎</span><div><small>Pista descoberta</small><strong id="toastName"></strong></div></div>
 
   <section id="notebook" hidden>
@@ -63,7 +69,7 @@
       <button class="btn" id="startBtn">Começar</button>
       <button class="btn" id="continueBtn" hidden>Continuar</button>
       <button class="sound-toggle" id="titleSound"></button>
-      <small>Avance com clique, roda do mouse ou qualquer tecla · volte com ← ou rolando para cima · P abre o caderno de pistas · M liga/desliga o som</small>
+      <small><span class="mouse-only">Avance com clique, roda do mouse ou qualquer tecla · volte com ← ou rolando para cima · P abre o caderno de pistas · M liga/desliga o som</span><span class="touch-only">Toque na tela para avançar · deslize para a direita para voltar · 🔎 caderno de pistas · 🔊 som</span></small>
     </div>
   </section>
 
