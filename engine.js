@@ -311,14 +311,15 @@ function updateSoundUI() {
 function toggleMute() { Sound.ensure(); Sound.set("muted", !Sound.settings.muted); updateSoundUI(); }
 
 // ---------- Menu de configurações ----------
-const PREFS_KEY = "ponto-cego-preferencias";
+const PREFS_KEY = "ponto-cego-preferencias-v2"; // v2: padrão passou a ser letra Média e caixa Semi-transparente
 const FONT_SCALE = { p: 0.85, m: 1, g: 1.2 };
 const BOX_ALPHA = { transparente: 0, semi: 0.6, visivel: 0.9 };
-const prefs = (() => { try { return { font: "m", box: "visivel", ...JSON.parse(localStorage.getItem(PREFS_KEY)) }; } catch { return { font: "m", box: "visivel" }; } })();
+const PREFS_DEFAULT = { font: "m", box: "semi" };
+const prefs = (() => { try { return { ...PREFS_DEFAULT, ...JSON.parse(localStorage.getItem(PREFS_KEY)) }; } catch { return { ...PREFS_DEFAULT }; } })();
 function applyPrefs() {
   const root = document.documentElement.style;
   root.setProperty("--text-scale", FONT_SCALE[prefs.font] ?? 1);
-  root.setProperty("--box-alpha", BOX_ALPHA[prefs.box] ?? 0.9);
+  root.setProperty("--box-alpha", BOX_ALPHA[prefs.box] ?? 0.6);
   document.body.classList.toggle("box-transparente", prefs.box === "transparente");
   for (const [seg, key] of [["fontSeg", "font"], ["boxSeg", "box"]]) {
     $(seg).querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === prefs[key]));
@@ -337,11 +338,15 @@ function openSettings() {
   closeNotebook(); $("soundPanel").hidden = true;
   if (typing) finishTyping();
   updateSoundUI(); applyPrefs();
+  $("settings").classList.toggle("from-title", !inGame());
   $("settings").hidden = false;
 }
-const closeSettings = () => { $("settings").hidden = true; };
+// Ao fechar, tira o foco do botão que abriu o menu (senão ele fica destacado)
+const closeSettings = () => { $("settings").hidden = true; document.activeElement?.blur?.(); };
 $("settingsClose").onclick = closeSettings;
 $("resumeBtn").onclick = closeSettings;
+$("settingsDone").onclick = closeSettings;
+$("titleSettings").onclick = () => openSettings();
 $("homeBtn").onclick = () => { closeSettings(); openMenu(); };
 $("settings").addEventListener("pointerdown", (e) => { if (e.target === $("settings")) closeSettings(); });
 $("setMusic").oninput = (e) => { Sound.set("music", +e.target.value); updateSoundUI(); };
@@ -417,7 +422,7 @@ window.addEventListener("wheel", (e) => {
 const IGNORED = new Set(["Shift", "Control", "Alt", "Meta", "AltGraph", "CapsLock", "Tab", "ContextMenu"]);
 document.addEventListener("keydown", (e) => {
   // Menu aberto: Esc fecha; as outras teclas não mexem na história
-  if (settingsOpen() && inGame()) { if (e.key === "Escape") { e.preventDefault(); closeSettings(); } return; }
+  if (settingsOpen()) { if (e.key === "Escape") { e.preventDefault(); closeSettings(); } return; }
   if (e.target.closest?.("#editor, input, textarea, select") || !inGame() || e.repeat) return;
   if (e.ctrlKey || e.metaKey || e.altKey || IGNORED.has(e.key) || /^F\d+$/.test(e.key)) return;
   e.preventDefault();

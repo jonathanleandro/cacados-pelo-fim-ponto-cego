@@ -8,7 +8,7 @@
   --gold: #f0a12b;
   --panel: rgba(7, 8, 10, .78);
   --text-scale: 1;      /* tamanho das letras: Pequeno .85 · Médio 1 · Grande 1.2 */
-  --box-alpha: .9;      /* opacidade da caixa: Transparente .28 · Semi .6 · Visível .9 */
+  --box-alpha: .6;      /* opacidade da caixa: Transparente 0 · Semi .6 (padrão) · Visível .9 */
 }
 * { box-sizing: border-box; margin: 0; }
 html, body { height: 100%; }
@@ -259,8 +259,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #soundPanel label { display: grid; gap: 4px; color: var(--muted); }
 #soundPanel label.check { display: flex; align-items: center; gap: 8px; color: var(--fg); cursor: pointer; }
 #soundPanel input[type=range] { width: 100%; accent-color: var(--gold); }
+#title .title-extras { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 #title .sound-toggle {
-  display: block; margin: 14px auto 0; padding: 6px 14px; border-radius: 16px;
+  display: block; margin: 0; padding: 6px 14px; border-radius: 16px;
   border: 1px solid rgba(255,255,255,.2); background: transparent; color: var(--muted); font-size: 13px;
 }
 #title .sound-toggle:hover { color: var(--fg); border-color: var(--gold); }
@@ -411,3 +412,15 @@ body.box-transparente .choice { background: rgba(10,11,12,.6); }
 @media (max-width: 380px) { #settings .seg button { font-size: 12px; padding: 10px 2px; } }
 /* Em pé no celular: o menu fica em cima, deixando a caixa de texto (embaixo) à vista */
 @media (max-aspect-ratio: 4/5) { #settings { place-items: start center; } }
+
+/* Menu aberto na tela inicial: só "Fechar"; durante o jogo: Continuar / Voltar ao início */
+#settings.from-title #resumeBtn, #settings.from-title #homeBtn { display: none; }
+#settings:not(.from-title) #settingsDone { display: none; }
+#settings { z-index: 30; }
+
+/* Em telas de toque o "hover" fica preso depois do toque: não destaca botões por hover */
+@media (hover: none) {
+  .screen .btn:hover { background: transparent; color: inherit; }
+  #settings .actions .btn:hover { background: transparent; color: inherit; }
+  #settings #resumeBtn:hover { color: var(--gold); }
+}
