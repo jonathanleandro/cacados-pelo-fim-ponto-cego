@@ -357,10 +357,21 @@ body { touch-action: manipulation; -webkit-tap-highlight-color: transparent; -we
 #rotateHint[hidden] { display: none; }
 #rotateHint button { border: 0; background: none; color: var(--fg); font-size: 16px; padding: 0 2px; }
 
-/* ---------- Caixa transparente: sombra no texto para continuar legível ---------- */
-body.box-transparente #box { backdrop-filter: none; box-shadow: none; }
-body.box-transparente #box #text { text-shadow: 0 1px 3px #000, 0 0 10px rgba(0,0,0,.9); }
-body.box-transparente .choice { background: rgba(10,11,12,.55); }
+/* ---------- Modo transparente: sem caixa, só o texto (com sombra para ficar legível) ---------- */
+body.box-transparente #box {
+  background: none; border-color: transparent !important; box-shadow: none; backdrop-filter: none;
+}
+body.box-transparente #box #text,
+body.box-transparente #box .hint {
+  text-shadow: 0 0 2px #000, 0 1px 3px #000, 0 0 12px rgba(0,0,0,.95), 0 0 24px rgba(0,0,0,.8);
+}
+body.box-transparente #box.narration #text { color: #e4e0d8; }
+/* Nome de quem fala: texto na cor do personagem, sem etiqueta */
+body.box-transparente #speaker {
+  background: none !important; color: var(--who, var(--gold)); padding-left: 0; padding-right: 0;
+  text-shadow: 0 0 2px #000, 0 1px 3px #000, 0 0 12px rgba(0,0,0,.95);
+}
+body.box-transparente .choice { background: rgba(10,11,12,.6); }
 
 /* ---------- Menu de configurações ---------- */
 #settings {

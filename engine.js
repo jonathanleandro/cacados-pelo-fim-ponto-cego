@@ -106,6 +106,7 @@ function render(scene, line, flags, push = true, music) {
   // "name" na fala troca o nome da etiqueta só naquela fala
   $("speaker").textContent = who ? (L.name || who.name) : "";
   $("speaker").style.background = who ? who.color : "";
+  $("speaker").style.setProperty("--who", who ? who.color : "");
 
   // As escolhas só aparecem depois da última fala visível
   const ch = $("choices"); ch.innerHTML = ""; ch.hidden = true;
@@ -312,7 +313,7 @@ function toggleMute() { Sound.ensure(); Sound.set("muted", !Sound.settings.muted
 // ---------- Menu de configurações ----------
 const PREFS_KEY = "ponto-cego-preferencias";
 const FONT_SCALE = { p: 0.85, m: 1, g: 1.2 };
-const BOX_ALPHA = { transparente: 0.28, semi: 0.6, visivel: 0.9 };
+const BOX_ALPHA = { transparente: 0, semi: 0.6, visivel: 0.9 };
 const prefs = (() => { try { return { font: "m", box: "visivel", ...JSON.parse(localStorage.getItem(PREFS_KEY)) }; } catch { return { font: "m", box: "visivel" }; } })();
 function applyPrefs() {
   const root = document.documentElement.style;
