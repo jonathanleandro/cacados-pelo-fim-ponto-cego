@@ -22,7 +22,7 @@ O editor regrava o `story.js` inteiro; os comentários de seção do arquivo nã
 
 - **Roteiro (cenas, falas, escolhas, personagens e pistas):** `story.js`
 - **Imagens:** pasta `img/` (formato `.webp`)
-- **Visual e motor do jogo:** `index.html`
+- **Página:** `index.html` · **Visual:** `style.css` · **Motor do jogo:** `engine.js` (carregados com versão por minuto, para atualizações aparecerem rápido)
 - **Editor (carregado só com `?editar`):** `editor.js` e `editor.css`
 
 ## Formato do roteiro (`story.js`)

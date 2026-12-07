@@ -1,0 +1,329 @@
+// Motor do jogo — Caçados Pelo Fim · Ponto Cego
+const $ = (id) => document.getElementById(id);
+// Dados gerais do roteiro (o editor pode alterá-los ao vivo)
+const STORY = { title: STORY_TITLE, subtitle: STORY_SUBTITLE, start: START };
+// Imagens enviadas pelo editor que ainda não chegaram ao GitHub Pages
+const IMG_OVERRIDES = {};
+const SAVE_KEY = "ponto-cego-save-v3";
+const imgs = [$("imgA"), $("imgB")];
+// Marcas de decisão (FLAGS no story.js): valem nas condições, mas não aparecem como pistas
+const FLAG_INFO = typeof FLAGS !== "undefined" ? FLAGS : {};
+// Pista: aceita { name, text } ou só um texto
+function clueInfo(k) {
+  const c = CLUES[k];
+  return typeof c === "string" ? { name: k, text: c } : { name: c?.name || k, text: c?.text || "" };
+}
+// Estado: cena atual, índice da fala (entre as visíveis) e pistas/marcas obtidas
+let front = 0, state = null, trail = [];
+
+const src = (name) => IMG_OVERRIDES[name] || `img/${name}.webp`;
+const store = {
+  get() { try { return JSON.parse(localStorage.getItem(SAVE_KEY)); } catch { return null; } },
+  set(v) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(v)); } catch {} },
+  clear() { try { localStorage.removeItem(SAVE_KEY); } catch {} },
+};
+
+// Condição de uma fala: "pista", "!pista", "a|b" (qualquer uma), "a&b" (as duas)
+function cond(expr, flags) {
+  if (!expr) return true;
+  if (expr.includes("|")) return expr.split("|").some(x => cond(x, flags));
+  if (expr.includes("&")) return expr.split("&").every(x => cond(x, flags));
+  return expr[0] === "!" ? !flags.includes(expr.slice(1)) : flags.includes(expr);
+}
+// Falas da cena que aparecem com as pistas atuais (aceita o formato antigo com "text")
+function visibleLines(scene, flags) {
+  const s = SCENES[scene];
+  if (!s) return [];
+  const lines = s.lines || [{ speaker: s.speaker || "", text: s.text || "" }];
+  return lines.filter(l => cond(l.if, flags));
+}
+const targetsOf = (s) => !s ? [] : s.choices ? s.choices.map(c => c.to) : s.end ? [] : [s.next];
+
+// Distância de cada cena até o início, para a barra de progresso
+let depth = {}, maxDepth = 0;
+function computeDepth() {
+  depth = { [STORY.start]: 0 };
+  for (const queue = [STORY.start]; queue.length;) {
+    const id = queue.shift();
+    for (const t of targetsOf(SCENES[id])) {
+      if (t && SCENES[t] && !(t in depth)) { depth[t] = depth[id] + 1; queue.push(t); }
+    }
+  }
+  maxDepth = Math.max(...Object.values(depth));
+}
+computeDepth();
+
+function preload(id) {
+  targetsOf(SCENES[id]).filter(t => SCENES[t]).forEach(t => { const i = new Image(); i.src = src(SCENES[t].img); });
+}
+
+// Mostra a fala `line` da cena `scene`; a imagem só troca quando a cena muda de imagem
+function render(scene, line, flags, push = true) {
+  // Cena sem nenhuma fala visível (só falas condicionais) é pulada
+  for (let guard = 0; guard < 50 && SCENES[scene]; guard++) {
+    const sc = SCENES[scene];
+    if (visibleLines(scene, flags).length || sc.choices || sc.end || !SCENES[sc.next]) break;
+    scene = sc.next; line = 0;
+  }
+  const s = SCENES[scene];
+  if (!s) { console.error("Cena não encontrada:", scene); return; }
+  if (push && state) trail.push({ ...state, flags: [...state.flags] });
+  state = { scene, line, flags: [...flags] };
+
+  if (!imgs[front].src.endsWith(src(s.img))) {
+    const back = imgs[1 - front];
+    back.src = src(s.img);
+    back.onload = () => {
+      back.classList.add("on"); imgs[front].classList.remove("on");
+      front = 1 - front;
+    };
+    $("bg").src = src(s.img); $("bg").classList.add("on");
+  }
+
+  const lines = visibleLines(scene, state.flags);
+  const L = lines[line] || { speaker: "", text: "" };
+  // Fala que revela uma pista: guarda e avisa (voltar desfaz, pois o histórico guarda as pistas)
+  if (L.clue && !state.flags.includes(L.clue)) {
+    state.flags.push(L.clue);
+    if (CLUES[L.clue]) showClueToast(L.clue);
+  }
+  updateClueCount();
+  const who = CHARACTERS[L.speaker];
+  const box = $("box");
+  box.classList.toggle("top", (L.pos || s.pos) === "top");
+  box.classList.toggle("narration", !who);
+  box.classList.toggle("chat", who?.style === "chat");
+  box.classList.remove("glitch");
+  if (who?.style === "glitch") { void box.offsetWidth; box.classList.add("glitch"); }
+  box.style.borderLeftColor = who ? who.color : "";
+  // "name" na fala troca o nome da etiqueta só naquela fala
+  $("speaker").textContent = who ? (L.name || who.name) : "";
+  $("speaker").style.background = who ? who.color : "";
+
+  // As escolhas só aparecem depois da última fala visível
+  const ch = $("choices"); ch.innerHTML = ""; ch.hidden = true;
+  if (line >= lines.length - 1) {
+    (s.choices || []).forEach((c, i) => {
+      const b = document.createElement("button");
+      b.className = "choice"; b.textContent = `${i + 1}. ${c.label}`;
+      b.onclick = (e) => { e.stopPropagation(); choose(c); };
+      ch.appendChild(b);
+    });
+  }
+  box.classList.toggle("hidden", !L.text && !ch.children.length);
+  $("hint").hidden = true;
+  typeText(L.text || "");
+
+  const frac = lines.length ? line / lines.length : 0;
+  $("progress").style.width = ((depth[scene] ?? maxDepth) + frac + 1) / (maxDepth + 1) * 100 + "%";
+
+  store.set({ ...state, trail });
+  preload(scene);
+  window.onStoryRender?.(state);
+}
+
+// Efeito de texto sendo digitado; ao terminar mostra as escolhas ou a dica
+let typing = null;
+function typeText(full) {
+  clearInterval(typing);
+  typeText.full = full;
+  const el = $("text"); let i = 0;
+  el.textContent = "";
+  if (!full) return finishTyping();
+  typing = setInterval(() => {
+    i += 1; el.textContent = full.slice(0, i);
+    if (i >= full.length) finishTyping();
+  }, 22);
+}
+function finishTyping() {
+  clearInterval(typing); typing = null;
+  if (typeText.full) $("text").textContent = typeText.full;
+  typeText.full = "";
+  const hasChoices = $("choices").children.length > 0;
+  $("choices").hidden = !hasChoices;
+  $("hint").hidden = hasChoices;
+}
+
+const choicesOpen = () => !$("choices").hidden && $("choices").children.length > 0;
+// Escolher liga as pistas da opção e vai para a primeira fala da cena de destino
+function choose(c) {
+  const flags = [...new Set([...state.flags, ...(c.set || [])])];
+  render(c.to, 0, flags);
+}
+
+// ---------- Pistas ----------
+const foundClues = () => Object.keys(CLUES).filter(k => state?.flags.includes(k));
+function clueItems() {
+  return Object.keys(CLUES).map(k => {
+    const li = document.createElement("li");
+    if (state?.flags.includes(k)) {
+      const { name, text } = clueInfo(k);
+      const b = document.createElement("strong"); b.textContent = name;
+      li.append(b, text);
+    } else { li.className = "missing"; li.textContent = "??? — pista ainda não encontrada"; }
+    return li;
+  });
+}
+function updateClueCount() { $("clueCount").textContent = foundClues().length || ""; }
+let toastTimer = null;
+function showClueToast(k) {
+  $("toastName").textContent = clueInfo(k).name;
+  $("toast").classList.add("on");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => $("toast").classList.remove("on"), 3800);
+  const btn = $("notebookBtn"); btn.classList.remove("pulse"); void btn.offsetWidth; btn.classList.add("pulse");
+}
+const notebookOpen = () => !$("notebook").hidden;
+function openNotebook() {
+  const n = Object.keys(CLUES).length;
+  $("notebookSub").textContent = `${foundClues().length} de ${n} pistas descobertas nesta partida.`;
+  $("notebookList").replaceChildren(...clueItems());
+  $("toast").classList.remove("on");
+  $("notebook").hidden = false;
+}
+const closeNotebook = () => { $("notebook").hidden = true; };
+
+// Tipos de tela de fim (endStyle na cena final): textos padrão de cada um
+const END_STYLES = {
+  fim:      { heading: "Fim", kicker: "", hint: "Jogue de novo e experimente outras escolhas." },
+  gameover: { heading: "Game Over", kicker: "Transmissão encerrada", hint: "Volte à última escolha e tente outro caminho." },
+  continua: { heading: "Continua…", kicker: "", hint: "Jogue de novo para descobrir as pistas que faltam." },
+};
+// Última escolha feita, para o "Voltar à última escolha" do game over
+function lastChoiceIndex() {
+  for (let i = trail.length - 1; i >= 0; i--) {
+    const t = trail[i], sc = SCENES[t.scene];
+    if (sc?.choices && t.line >= visibleLines(t.scene, t.flags).length - 1) return i;
+  }
+  return -1;
+}
+function retryLastChoice() {
+  const i = lastChoiceIndex(); if (i < 0) return;
+  const t = trail[i];
+  trail = trail.slice(0, i);
+  $("end").classList.add("hidden");
+  render(t.scene, t.line, t.flags, false);
+  finishTyping();
+}
+
+function showEnd() {
+  const s = SCENES[state.scene];
+  const style = END_STYLES[s.endStyle] ? s.endStyle : "fim";
+  const d = END_STYLES[style];
+  $("end").className = "screen " + style;
+  $("end").scrollTop = 0;
+  $("toast").classList.remove("on");
+  $("eKicker").textContent = s.endKicker ?? d.kicker;
+  $("eHeading").textContent = s.endHeading || d.heading;
+  $("eSub").textContent = s.endTitle || STORY.subtitle;
+  $("eNote").textContent = s.endNote || "";
+  $("eHint").textContent = d.hint;
+  $("retryBtn").hidden = style !== "gameover" || lastChoiceIndex() < 0;
+  const h = document.createElement("h3");
+  h.textContent = `Pistas descobertas: ${foundClues().length} de ${Object.keys(CLUES).length}`;
+  const ul = document.createElement("ul"); ul.className = "clue-list";
+  ul.append(...clueItems());
+  $("clues").replaceChildren(h, ul);
+  $("end").classList.remove("hidden");
+  store.clear();
+}
+
+function advance() {
+  if (!$("title").classList.contains("hidden") || !$("end").classList.contains("hidden")) return;
+  if (typing) return finishTyping();
+  const s = SCENES[state.scene];
+  const lines = visibleLines(state.scene, state.flags);
+  if (state.line < lines.length - 1) return render(state.scene, state.line + 1, state.flags);
+  if (s.choices) return;
+  if (s.end) return showEnd();
+  render(s.next, 0, state.flags);
+}
+// Voltar restaura a fala anterior, inclusive as pistas daquele momento
+function goBack() {
+  if (!$("end").classList.contains("hidden")) { $("end").classList.add("hidden"); store.set({ ...state, trail }); return; }
+  if (!trail.length) return;
+  const prev = trail.pop();
+  render(prev.scene, prev.line, prev.flags, false);
+}
+// Um save só vale se a cena existe e a fala está entre as visíveis
+function validSave(v) {
+  return !!v && !!SCENES[v.scene] && Array.isArray(v.flags) && Number.isInteger(v.line)
+    && v.line >= 0 && v.line < Math.max(1, visibleLines(v.scene, v.flags).length);
+}
+function start(fresh) {
+  const saved = store.get();
+  $("title").classList.add("hidden"); $("end").classList.add("hidden");
+  state = null;
+  if (!fresh && validSave(saved)) {
+    trail = (saved.trail || []).filter(validSave);
+    render(saved.scene, saved.line, saved.flags, false);
+  } else { trail = []; render(STORY.start, 0, []); }
+}
+
+const inGame = () => $("title").classList.contains("hidden");
+function openMenu() {
+  $("continueBtn").hidden = !validSave(store.get());
+  $("end").classList.add("hidden"); $("title").classList.remove("hidden");
+  $("menuBtn").hidden = true; closeNotebook();
+}
+const startGame = (fresh) => { start(fresh); $("menuBtn").hidden = false; };
+
+if (validSave(store.get())) $("continueBtn").hidden = false;
+$("menuBtn").hidden = true;
+
+$("startBtn").onclick = () => startGame(true);
+$("continueBtn").onclick = () => startGame(false);
+$("restartBtn").onclick = () => startGame(true);
+$("retryBtn").onclick = retryLastChoice;
+$("menuBtn").onclick = openMenu;
+$("endMenuBtn").onclick = openMenu;
+$("backBtn").onclick = goBack;
+$("notebookBtn").onclick = () => notebookOpen() ? closeNotebook() : openNotebook();
+$("notebookClose").onclick = closeNotebook;
+$("notebook").addEventListener("pointerdown", (e) => { if (e.target === $("notebook")) closeNotebook(); });
+$("fsBtn").onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+
+// Mouse: qualquer botão avança (o botão lateral "voltar" do mouse volta)
+$("stage").addEventListener("pointerdown", (e) => {
+  if (e.target.closest(".choice")) return;
+  if (e.button === 3) goBack(); else advance();
+});
+$("stage").addEventListener("contextmenu", (e) => e.preventDefault());
+// impede que os botões laterais do mouse saiam da página
+window.addEventListener("mouseup", (e) => { if (e.button === 3 || e.button === 4) e.preventDefault(); });
+
+// Roda do mouse: para baixo avança, para cima volta
+let wheelLock = 0;
+window.addEventListener("wheel", (e) => {
+  if (e.target.closest?.("#editor, #notebook") || !inGame() || Math.abs(e.deltaY) < 4) return;
+  e.preventDefault();
+  const now = Date.now();
+  if (now < wheelLock) return;
+  wheelLock = now + 450;
+  e.deltaY > 0 ? advance() : goBack();
+}, { passive: false });
+
+// Teclado: ← / Backspace voltam, Esc abre o menu, 1–9 escolhem, qualquer outra tecla avança
+const IGNORED = new Set(["Shift", "Control", "Alt", "Meta", "AltGraph", "CapsLock", "Tab", "ContextMenu"]);
+document.addEventListener("keydown", (e) => {
+  if (e.target.closest?.("#editor, input, textarea, select") || !inGame() || e.repeat) return;
+  if (e.ctrlKey || e.metaKey || e.altKey || IGNORED.has(e.key) || /^F\d+$/.test(e.key)) return;
+  e.preventDefault();
+  // Com o caderno aberto, qualquer tecla só o fecha; P abre/fecha
+  if (notebookOpen()) return closeNotebook();
+  if (e.key.toLowerCase() === "p") return openNotebook();
+  if (e.key === "ArrowLeft" || e.key === "Backspace") return goBack();
+  if (e.key === "Escape") return openMenu();
+  if (choicesOpen() && /^[1-9]$/.test(e.key)) { const c = SCENES[state.scene].choices[+e.key - 1]; if (c) choose(c); return; }
+  advance();
+});
+
+// Modo de edição: abra o site com ?editar no endereço
+if (new URLSearchParams(location.search).has("editar")) {
+  const v = Date.now();
+  const css = document.createElement("link");
+  css.rel = "stylesheet"; css.href = `editor.css?v=${v}`;
+  const js = document.createElement("script");
+  js.src = `editor.js?v=${v}`;
+  document.head.append(css); document.body.append(js);
+}
