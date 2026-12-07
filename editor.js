@@ -87,10 +87,10 @@
   }
   // baseSig: assinatura do roteiro publicado em que o rascunho se baseia
   // dirty: há alterações ainda não publicadas
-  let saveTimer = null, baseSig = null, dirty = false, publishedAt = 0;
+  let saveTimer = null, baseSig = null, dirty = false, publishedAt = 0, baseData = null;
   function saveDraft() {
     try {
-      localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...snapshot(), savedAt: Date.now(), base: baseSig, dirty, publishedAt }));
+      localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...snapshot(), savedAt: Date.now(), base: baseSig, baseData, dirty, publishedAt }));
     } catch (e) { setStatus("Não foi possível salvar o rascunho: " + e.message, "err"); }
   }
   // Chame depois de qualquer alteração. rebuild = redesenhar o painel.
@@ -517,6 +517,48 @@
     n + linesOf(s).filter(l => condTokens(l.if).includes(k) || l.clue === k).length
       + (s.choices || []).filter(c => (c.set || []).includes(k)).length, 0);
 
+
+  // ---------------------------------------------------------------
+  //  Combinar rascunho com o roteiro publicado
+  //  Mantém as suas edições e o que mudou no site desde então
+  //  (ex.: músicas e efeitos acrescentados depois do rascunho).
+  // ---------------------------------------------------------------
+  const isObj = (v) => v && typeof v === "object" && !Array.isArray(v);
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const clone = (v) => v === undefined ? v : JSON.parse(JSON.stringify(v));
+  function merge3(base, mine, theirs) {
+    if (same(mine, theirs)) return clone(mine);
+    if (base !== undefined && same(mine, base)) return clone(theirs);   // só o site mudou
+    if (base !== undefined && same(theirs, base)) return clone(mine);   // só você mudou
+    if (isObj(mine) && isObj(theirs)) {
+      const b = isObj(base) ? base : undefined, out = {};
+      const keys = [...Object.keys(mine), ...Object.keys(theirs).filter(k => !(k in mine))];
+      for (const k of keys) {
+        const inM = k in mine, inT = k in theirs, inB = !!b && k in b;
+        if (inM && inT) out[k] = merge3(b?.[k], mine[k], theirs[k]);
+        else if (inM) { if (!(inB && same(mine[k], b[k]))) out[k] = clone(mine[k]); }   // removido no site → some
+        else if (!(inB && same(theirs[k], b[k]))) out[k] = clone(theirs[k]);              // removido por você → some
+      }
+      return out;
+    }
+    if (Array.isArray(mine) && Array.isArray(theirs)) {
+      // Falas: combina cada uma com a do site que tem o mesmo texto (ou a da mesma posição)
+      const key = (x) => isObj(x) && "text" in x ? "t:" + x.text : isObj(x) && "label" in x ? "l:" + x.label : null;
+      const used = new Set();
+      return mine.map((m, i) => {
+        const k = key(m);
+        let j = k ? theirs.findIndex((t, n) => !used.has(n) && key(t) === k) : -1;
+        if (j < 0 && mine.length === theirs.length && !used.has(i)) j = i;
+        if (j < 0) return clone(m);
+        used.add(j);
+        const bArr = Array.isArray(base) ? base : [];
+        const bi = k ? bArr.find(x => key(x) === k) : bArr[i];
+        return merge3(bi, m, theirs[j]);
+      });
+    }
+    return clone(mine); // conflito real: vale a sua versão
+  }
+
   // ---------------------------------------------------------------
   //  Painel
   // ---------------------------------------------------------------
@@ -878,7 +920,7 @@
           try {
             setStatus("Publicando no GitHub…");
             await ghPut("story.js", textToB64(storyJs()), msg.value.trim() || "Atualiza roteiro pelo editor");
-            baseSig = signature(snapshot()); dirty = false; publishedAt = Date.now(); saveDraft();
+            baseSig = signature(snapshot()); baseData = JSON.parse(JSON.stringify(snapshot())); dirty = false; publishedAt = Date.now(); saveDraft();
             setStatus(`Publicado em ${new Date().toLocaleTimeString("pt-BR")}. O site atualiza em cerca de 1 minuto.`, "ok");
           } catch (err) { setStatus("Falha ao publicar: " + err.message, "err"); }
           e.target.disabled = false;
@@ -927,34 +969,33 @@
   // ---------------------------------------------------------------
   //  Montagem
   // ---------------------------------------------------------------
-  // Rascunho: só é usado se ainda faz sentido em relação ao roteiro publicado
+  // Rascunho: se o roteiro publicado mudou desde que o rascunho começou, os dois são combinados
   normalizeClues();
-  const publishedSig = signature(snapshot());
-  baseSig = publishedSig;
+  const published = JSON.parse(JSON.stringify(snapshot()));
+  const publishedSig = signature(published);
+  baseSig = publishedSig; baseData = published;
   let draft = (() => { try { return JSON.parse(localStorage.getItem(DRAFT_KEY)); } catch { return null; } })();
+  let draftNote = "";
   if (draft?.scenes) {
-    const same = signature(draft) === publishedSig;
+    const mine = { meta: draft.meta, characters: draft.characters, clues: draft.clues, flags: draft.flags || {}, scenes: draft.scenes };
     const recentPublish = !draft.dirty && draft.publishedAt && Date.now() - draft.publishedAt < 10 * 60 * 1000;
-    let use;
-    if (same) use = true;
-    else if (draft.base && draft.base === publishedSig) use = true;           // publicado não mudou: rascunho tem as suas edições
-    else if (recentPublish) use = true;                                        // você acabou de publicar; o site ainda não atualizou
-    else if (draft.base && !draft.dirty) use = false;                          // rascunho antigo sem edições pendentes
-    else use = confirm(
-      "O roteiro publicado no site mudou desde o seu último rascunho neste navegador.\n\n" +
-      "OK = continuar com o RASCUNHO (ao publicar, ele substitui o que está no site)\n" +
-      "Cancelar = usar o roteiro PUBLICADO e descartar o rascunho");
-    if (use) {
-      applyData(draft);
-      baseSig = draft.base || publishedSig;
-      dirty = !same && (draft.dirty ?? true);
-      publishedAt = draft.publishedAt || 0;
-    } else {
+    if (signature(mine) === publishedSig) {
+      dirty = false;                                                   // igual ao publicado
+    } else if (draft.base === publishedSig || recentPublish) {
+      applyData(mine); dirty = !!draft.dirty;                          // site não mudou (ou ainda está atualizando)
+      baseSig = draft.base || publishedSig; baseData = draft.baseData || published; publishedAt = draft.publishedAt || 0;
+      if (recentPublish && draft.base !== publishedSig) { baseSig = draft.base; }
+    } else if (draft.dirty === false && draft.base) {
+      draft = null;                                                    // rascunho antigo sem edições pendentes: usa o publicado
       try { localStorage.removeItem(DRAFT_KEY); } catch {}
-      draft = null;
+    } else {
+      // Site mudou e há edições suas: combina (sem base salva, só acrescenta o que falta no rascunho)
+      const merged = merge3(draft.baseData, mine, published);
+      applyData(merged);
+      dirty = signature(merged) !== publishedSig;
+      draftNote = "O roteiro do site mudou desde o seu rascunho: os dois foram combinados (suas edições foram mantidas). Confira e publique.";
     }
   }
-
   panel.append(
     h("button", { class: "ed-reopen", onclick: () => document.body.classList.remove("ed-collapsed") }, "EDITOR"),
     h("div", { class: "ed-head" },
@@ -968,11 +1009,12 @@
   document.body.append(panel);
   document.body.classList.add("editing");
 
-  setStatus(draft?.savedAt && dirty
+  setStatus(draftNote || (draft?.savedAt && dirty
     ? `Rascunho de ${new Date(draft.savedAt).toLocaleString("pt-BR")} carregado · tem alterações ainda não publicadas`
-    : "Edite à vontade: tudo é salvo como rascunho neste navegador até você publicar.");
+    : "Edite à vontade: tudo é salvo como rascunho neste navegador até você publicar."), draftNote ? "ok" : "");
+  if (draftNote) saveDraft();
   // Acesso pelo console do navegador (útil para conferir o arquivo gerado)
-  window.storyEditor = { storyJs, validate };
+  window.storyEditor = { storyJs, validate, merge3 };
 
   sel = STORY.start;
   if (!$("title").classList.contains("hidden")) goTo(STORY.start, 0);
