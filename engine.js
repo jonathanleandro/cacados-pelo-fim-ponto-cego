@@ -279,7 +279,7 @@ const inGame = () => $("title").classList.contains("hidden");
 function openMenu() {
   $("continueBtn").hidden = !validSave(store.get());
   $("end").classList.add("hidden"); $("title").classList.remove("hidden");
-  $("menuBtn").hidden = true; closeNotebook();
+  $("menuBtn").hidden = true; closeNotebook(); closeSettings();
   Sound.music("menu");
 }
 const startGame = (fresh) => { start(fresh); $("menuBtn").hidden = false; };
@@ -291,7 +291,7 @@ $("startBtn").onclick = () => startGame(true);
 $("continueBtn").onclick = () => startGame(false);
 $("restartBtn").onclick = () => startGame(true);
 $("retryBtn").onclick = retryLastChoice;
-$("menuBtn").onclick = openMenu;
+$("menuBtn").onclick = () => openSettings();
 $("endMenuBtn").onclick = openMenu;
 $("backBtn").onclick = goBack;
 $("notebookBtn").onclick = () => notebookOpen() ? closeNotebook() : openNotebook();
@@ -303,15 +303,53 @@ function updateSoundUI() {
   const m = Sound.settings.muted;
   $("soundBtn").textContent = m ? "🔇" : "🔊";
   $("titleSound").textContent = m ? "🔇 Som desligado" : "🔊 Som ligado";
-  $("musicVol").value = Sound.settings.music;
-  $("sfxVol").value = Sound.settings.sfx;
+  $("musicVol").value = $("setMusic").value = Sound.settings.music;
+  $("sfxVol").value = $("setSfx").value = Sound.settings.sfx;
   $("muteChk").checked = m;
 }
 function toggleMute() { Sound.ensure(); Sound.set("muted", !Sound.settings.muted); updateSoundUI(); }
+
+// ---------- Menu de configurações ----------
+const PREFS_KEY = "ponto-cego-preferencias";
+const FONT_SCALE = { p: 0.85, m: 1, g: 1.2 };
+const BOX_ALPHA = { transparente: 0.28, semi: 0.6, visivel: 0.9 };
+const prefs = (() => { try { return { font: "m", box: "visivel", ...JSON.parse(localStorage.getItem(PREFS_KEY)) }; } catch { return { font: "m", box: "visivel" }; } })();
+function applyPrefs() {
+  const root = document.documentElement.style;
+  root.setProperty("--text-scale", FONT_SCALE[prefs.font] ?? 1);
+  root.setProperty("--box-alpha", BOX_ALPHA[prefs.box] ?? 0.9);
+  document.body.classList.toggle("box-transparente", prefs.box === "transparente");
+  for (const [seg, key] of [["fontSeg", "font"], ["boxSeg", "box"]]) {
+    $(seg).querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === prefs[key]));
+  }
+}
+function setPref(key, value) {
+  prefs[key] = value;
+  try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch {}
+  applyPrefs();
+}
+$("fontSeg").onclick = (e) => { const v = e.target.dataset?.v; if (v) setPref("font", v); };
+$("boxSeg").onclick = (e) => { const v = e.target.dataset?.v; if (v) setPref("box", v); };
+const settingsOpen = () => !$("settings").hidden;
+function openSettings() {
+  Sound.ensure();
+  closeNotebook(); $("soundPanel").hidden = true;
+  if (typing) finishTyping();
+  updateSoundUI(); applyPrefs();
+  $("settings").hidden = false;
+}
+const closeSettings = () => { $("settings").hidden = true; };
+$("settingsClose").onclick = closeSettings;
+$("resumeBtn").onclick = closeSettings;
+$("homeBtn").onclick = () => { closeSettings(); openMenu(); };
+$("settings").addEventListener("pointerdown", (e) => { if (e.target === $("settings")) closeSettings(); });
+$("setMusic").oninput = (e) => { Sound.set("music", +e.target.value); updateSoundUI(); };
+$("setSfx").oninput = (e) => { Sound.set("sfx", +e.target.value); Sound.sfx("click"); updateSoundUI(); };
+applyPrefs();
 $("soundBtn").onclick = (e) => { e.stopPropagation(); Sound.ensure(); $("soundPanel").hidden = !$("soundPanel").hidden; };
 $("titleSound").onclick = toggleMute;
-$("musicVol").oninput = (e) => { Sound.set("music", +e.target.value); };
-$("sfxVol").oninput = (e) => { Sound.set("sfx", +e.target.value); Sound.sfx("click"); };
+$("musicVol").oninput = (e) => { Sound.set("music", +e.target.value); updateSoundUI(); };
+$("sfxVol").oninput = (e) => { Sound.set("sfx", +e.target.value); Sound.sfx("click"); updateSoundUI(); };
 $("muteChk").onchange = (e) => { Sound.set("muted", e.target.checked); updateSoundUI(); };
 document.addEventListener("pointerdown", (e) => {
   Sound.ensure(); // o navegador só libera o som depois de uma interação
@@ -366,7 +404,7 @@ window.addEventListener("mouseup", (e) => { if (e.button === 3 || e.button === 4
 // Roda do mouse: para baixo avança, para cima volta
 let wheelLock = 0;
 window.addEventListener("wheel", (e) => {
-  if (e.target.closest?.("#editor, #notebook, #soundPanel") || !inGame() || Math.abs(e.deltaY) < 4) return;
+  if (e.target.closest?.("#editor, #notebook, #soundPanel, #settings") || settingsOpen() || !inGame() || Math.abs(e.deltaY) < 4) return;
   e.preventDefault();
   const now = Date.now();
   if (now < wheelLock) return;
@@ -377,6 +415,8 @@ window.addEventListener("wheel", (e) => {
 // Teclado: ← / Backspace voltam, Esc abre o menu, 1–9 escolhem, qualquer outra tecla avança
 const IGNORED = new Set(["Shift", "Control", "Alt", "Meta", "AltGraph", "CapsLock", "Tab", "ContextMenu"]);
 document.addEventListener("keydown", (e) => {
+  // Menu aberto: Esc fecha; as outras teclas não mexem na história
+  if (settingsOpen() && inGame()) { if (e.key === "Escape") { e.preventDefault(); closeSettings(); } return; }
   if (e.target.closest?.("#editor, input, textarea, select") || !inGame() || e.repeat) return;
   if (e.ctrlKey || e.metaKey || e.altKey || IGNORED.has(e.key) || /^F\d+$/.test(e.key)) return;
   e.preventDefault();
@@ -385,7 +425,7 @@ document.addEventListener("keydown", (e) => {
   if (e.key.toLowerCase() === "p") return openNotebook();
   if (e.key.toLowerCase() === "m") return toggleMute();
   if (e.key === "ArrowLeft" || e.key === "Backspace") return goBack();
-  if (e.key === "Escape") return openMenu();
+  if (e.key === "Escape") return openSettings();
   if (choicesOpen() && /^[1-9]$/.test(e.key)) { const c = SCENES[state.scene].choices[+e.key - 1]; if (c) choose(c); return; }
   advance();
 });

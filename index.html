@@ -42,7 +42,39 @@
     <button id="fsBtn" title="Tela cheia">⛶</button>
   </div>
 
-  <button id="menuBtn" title="Voltar ao menu (Esc)">☰ MENU</button>
+  <button id="menuBtn" title="Menu e configurações (Esc)">☰ MENU</button>
+
+  <section id="settings" hidden>
+    <div class="sheet" role="dialog" aria-label="Menu">
+      <h2>Menu <button id="settingsClose" title="Fechar e continuar (Esc)">✕</button></h2>
+
+      <div class="opt">
+        <span>Tamanho das letras</span>
+        <div class="seg" id="fontSeg">
+          <button data-v="p">Pequeno</button><button data-v="m">Médio</button><button data-v="g">Grande</button>
+        </div>
+      </div>
+      <div class="opt">
+        <span>Opacidade da caixa de texto</span>
+        <div class="seg" id="boxSeg">
+          <button data-v="transparente">Transparente</button><button data-v="semi">Semi-transparente</button><button data-v="visivel">Visível</button>
+        </div>
+      </div>
+      <label class="opt">
+        <span>Volume da música</span>
+        <input type="range" id="setMusic" min="0" max="1" step="0.05">
+      </label>
+      <label class="opt">
+        <span>Volume dos efeitos</span>
+        <input type="range" id="setSfx" min="0" max="1" step="0.05">
+      </label>
+
+      <div class="actions">
+        <button class="btn" id="resumeBtn">Continuar jogando</button>
+        <button class="btn" id="homeBtn">Voltar ao início</button>
+      </div>
+    </div>
+  </section>
 
   <section id="soundPanel" hidden>
     <strong>Som</strong>

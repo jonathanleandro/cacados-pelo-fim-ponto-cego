@@ -107,7 +107,7 @@ Em pé, a imagem fica em cima e o texto embaixo; deitado, a imagem ocupa a tela 
 **Computador:** 
 Clique (qualquer botão do mouse), roda do mouse para baixo ou qualquer tecla avançam; roda para cima,
 `←` ou `Backspace` voltam (inclusive desfazendo as pistas de uma escolha); `1`–`9` escolhem;
-`P` ou o botão 🔎 abrem o caderno de pistas; `M` liga/desliga o som; `Esc` ou o botão **Menu** voltam ao menu.
+O botão **☰ MENU** (ou `Esc`) abre as configurações: tamanho das letras, opacidade da caixa de texto, volume da música e dos efeitos e **Voltar ao início**. `P` ou o botão 🔎 abrem o caderno de pistas; `M` liga/desliga o som; 
 
 ## Validar o roteiro
 
