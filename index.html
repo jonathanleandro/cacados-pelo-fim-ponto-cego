@@ -177,7 +177,42 @@
     .screen .btn + .btn { margin-left: 10px; }
     .screen small { display: block; margin-top: 18px; color: var(--muted); font-size: 13px; }
     #end { background: rgba(7,8,10,.9); overflow-y: auto; }
+    #end .kicker {
+      display: block; margin-bottom: 10px; color: var(--muted); font-size: 13px; letter-spacing: .18em; text-transform: uppercase;
+    }
+    #end .kicker:empty { display: none; }
+
+    /* Game over: vermelho, com interferência */
+    #end.gameover {
+      background:
+        repeating-linear-gradient(to bottom, rgba(255,255,255,.035) 0 1px, transparent 1px 3px),
+        radial-gradient(ellipse at center, rgba(120,10,10,.55), rgba(7,8,10,.96) 70%);
+    }
+    #end.gameover h1 {
+      color: #ff3b30; letter-spacing: .06em;
+      text-shadow: 3px 0 rgba(0,255,255,.35), -3px 0 rgba(255,0,60,.5), 0 0 40px rgba(255,40,40,.45);
+      animation: endGlitch 2.6s steps(1, end) infinite;
+    }
+    #end.gameover h2 { color: var(--fg); }
+    #end.gameover #clues h3 { color: #ff6b5a; }
+    #end.gameover .clue-list li:not(.missing) { border-left-color: #ff3b30; }
+    @keyframes endGlitch {
+      0%, 86%, 100% { transform: none; clip-path: none; }
+      88% { transform: translate(-4px, 1px); clip-path: inset(10% 0 55% 0); }
+      90% { transform: translate(4px, -1px); clip-path: inset(50% 0 20% 0); }
+      92% { transform: translate(-2px, 0); clip-path: none; }
+    }
+
+    /* Continua: dourado, com o nome do próximo título */
+    #end.continua {
+      background: radial-gradient(ellipse at center, rgba(240,161,43,.16), rgba(7,8,10,.95) 70%);
+    }
+    #end.continua h1 { color: var(--gold); letter-spacing: .08em; text-shadow: 0 0 40px rgba(240,161,43,.35); }
+    #end.continua h2 { color: var(--fg); letter-spacing: .1em; }
+    @media (prefers-reduced-motion: reduce) { #end.gameover h1 { animation: none; } }
     #end h2 { letter-spacing: .06em; font-size: clamp(22px, 4vw, 40px); max-width: 900px; margin-inline: auto; }
+    #end .note { margin-top: 10px; color: var(--muted); font-size: 14px; letter-spacing: .04em; }
+    #end .note:empty { display: none; }
     #clues { margin: 28px auto 0; max-width: 560px; text-align: left; }
     #clues h3 {
       font-family: "Bebas Neue", Impact, sans-serif; font-weight: 400; letter-spacing: .12em;
@@ -267,12 +302,15 @@
 
   <section class="screen hidden" id="end">
     <div>
-      <h1>Fim</h1>
+      <span class="kicker" id="eKicker"></span>
+      <h1 id="eHeading">Fim</h1>
       <h2 id="eSub"></h2>
+      <p class="note" id="eNote"></p>
       <div id="clues"></div>
+      <button class="btn" id="retryBtn" hidden>Voltar à última escolha</button>
       <button class="btn" id="restartBtn">Jogar de novo</button>
       <button class="btn" id="endMenuBtn">Menu</button>
-      <small>Jogue de novo e experimente outras escolhas.</small>
+      <small id="eHint">Jogue de novo e experimente outras escolhas.</small>
     </div>
   </section>
 
@@ -462,9 +500,41 @@
     }
     const closeNotebook = () => { $("notebook").hidden = true; };
 
+    // Tipos de tela de fim (endStyle na cena final): textos padrão de cada um
+    const END_STYLES = {
+      fim:      { heading: "Fim", kicker: "", hint: "Jogue de novo e experimente outras escolhas." },
+      gameover: { heading: "Game Over", kicker: "Transmissão encerrada", hint: "Volte à última escolha e tente outro caminho." },
+      continua: { heading: "Continua…", kicker: "", hint: "Jogue de novo para descobrir as pistas que faltam." },
+    };
+    // Última escolha feita, para o "Voltar à última escolha" do game over
+    function lastChoiceIndex() {
+      for (let i = trail.length - 1; i >= 0; i--) {
+        const t = trail[i], sc = SCENES[t.scene];
+        if (sc?.choices && t.line >= visibleLines(t.scene, t.flags).length - 1) return i;
+      }
+      return -1;
+    }
+    function retryLastChoice() {
+      const i = lastChoiceIndex(); if (i < 0) return;
+      const t = trail[i];
+      trail = trail.slice(0, i);
+      $("end").classList.add("hidden");
+      render(t.scene, t.line, t.flags, false);
+      finishTyping();
+    }
+
     function showEnd() {
       const s = SCENES[state.scene];
+      const style = END_STYLES[s.endStyle] ? s.endStyle : "fim";
+      const d = END_STYLES[style];
+      $("end").className = "screen " + style;
+      $("end").scrollTop = 0;
+      $("eKicker").textContent = s.endKicker ?? d.kicker;
+      $("eHeading").textContent = s.endHeading || d.heading;
       $("eSub").textContent = s.endTitle || STORY.subtitle;
+      $("eNote").textContent = s.endNote || "";
+      $("eHint").textContent = d.hint;
+      $("retryBtn").hidden = style !== "gameover" || lastChoiceIndex() < 0;
       const h = document.createElement("h3");
       h.textContent = `Pistas descobertas: ${foundClues().length} de ${Object.keys(CLUES).length}`;
       const ul = document.createElement("ul"); ul.className = "clue-list";
@@ -520,6 +590,7 @@
     $("startBtn").onclick = () => startGame(true);
     $("continueBtn").onclick = () => startGame(false);
     $("restartBtn").onclick = () => startGame(true);
+    $("retryBtn").onclick = retryLastChoice;
     $("menuBtn").onclick = openMenu;
     $("endMenuBtn").onclick = openMenu;
     $("backBtn").onclick = goBack;

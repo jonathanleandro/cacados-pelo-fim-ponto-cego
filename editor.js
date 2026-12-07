@@ -279,7 +279,10 @@
       "//               pos:     \"top\" para a caixa no alto da tela",
       "//    next:    próxima cena (depois da última fala)",
       "//    choices: [{ label, to, set? }] — set: marcas de decisão que a escolha liga",
-      "//    end:     true → tela de fim; endTitle: texto da tela de fim",
+      "//    end:     true → tela de fim",
+      "//             endStyle:   \"fim\" (padrão), \"gameover\" ou \"continua\"",
+      "//             endHeading: título grande (padrão: Fim / Game Over / Continua…)",
+      "//             endTitle:   subtítulo · endNote: linha menor · endKicker: texto acima do título",
       "// =====================================================================",
       "",
       `const STORY_TITLE = ${q(STORY.title)};`,
@@ -327,7 +330,9 @@
         out.push("    ],");
       } else if (s.end) {
         out.push("    end: true,");
-        if (s.endTitle) out.push(`    endTitle: ${q(s.endTitle)},`);
+        for (const k of ["endStyle", "endKicker", "endHeading", "endTitle", "endNote"]) {
+          if (s[k] != null && s[k] !== "") out.push(`    ${k}: ${q(s[k])},`);
+        }
       } else out.push(`    next: ${q(s.next || "")},`);
       out.push("  },");
     });
@@ -656,8 +661,19 @@
         h("div", { class: "note" }, "Crie marcas na aba Pistas. Pistas são reveladas nas falas, não nas escolhas."),
         h("button", { class: "add", onclick: () => { s.choices.push({ label: "Nova opção", to: "" }); changed(true); } }, "+ Adicionar opção")];
     } else {
-      ending = [h("label", {}, "Título da tela de fim"),
-        h("input", { value: s.endTitle || "", placeholder: STORY.subtitle, oninput: (e) => { if (e.target.value) s.endTitle = e.target.value; else delete s.endTitle; changed(); } })];
+      const field = (k, label, placeholder) => [h("label", {}, label),
+        h("input", { value: s[k] ?? "", placeholder, oninput: (e) => { if (e.target.value) s[k] = e.target.value; else delete s[k]; changed(); } })];
+      const style = END_STYLES[s.endStyle] ? s.endStyle : "fim";
+      ending = [
+        h("label", {}, "Tipo de tela de fim"),
+        h("div", { class: "seg" }, [["fim", "Fim"], ["gameover", "Game over"], ["continua", "Continua"]].map(([k, t]) =>
+          h("button", { class: style === k ? "on" : "", onclick: () => { if (k === "fim") delete s.endStyle; else s.endStyle = k; changed(true); } }, t))),
+        h("button", { style: "margin-top:8px", onclick: () => { goTo(id, linesOf(s).length - 1); showEnd(); } }, "Ver a tela de fim"),
+        field("endKicker", "Texto pequeno acima do título", END_STYLES[style].kicker || "(nenhum)"),
+        field("endHeading", "Título grande", END_STYLES[style].heading),
+        field("endTitle", "Subtítulo", STORY.subtitle),
+        field("endNote", "Linha menor abaixo", "(opcional)"),
+      ];
     }
     const setMode = (m) => {
       if (m === mode) return;

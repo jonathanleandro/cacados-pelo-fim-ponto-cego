@@ -54,7 +54,11 @@ cena_x: {
 - **`pos: "top"`** — mostra a caixa no alto da tela (na fala ou na cena inteira).
 - **`next`** — próxima cena depois da última fala.
 - **`choices`** — botões que aparecem depois da última fala. **`set`** liga marcas de decisão (`FLAGS`).
-- **`end` / `endTitle`** — tela de fim e o título exibido nela.
+- **`end: true`** — tela de fim, que mostra as pistas descobertas. Opções:
+  - **`endStyle`** — `"fim"` (padrão), `"gameover"` (vermelho, com **Voltar à última escolha**) ou
+    `"continua"` (dourado, para anunciar a continuação);
+  - **`endHeading`** (título grande), **`endTitle`** (subtítulo), **`endNote`** (linha menor) e
+    **`endKicker`** (texto pequeno acima do título).
 
 ### `CHARACTERS`
 

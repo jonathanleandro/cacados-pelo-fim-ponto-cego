@@ -12,7 +12,10 @@
 //               pos:     "top" para a caixa no alto da tela
 //    next:    próxima cena (depois da última fala)
 //    choices: [{ label, to, set? }] — set: marcas de decisão que a escolha liga
-//    end:     true → tela de fim; endTitle: texto da tela de fim
+//    end:     true → tela de fim
+//             endStyle:   "fim" (padrão), "gameover" ou "continua"
+//             endHeading: título grande (padrão: Fim / Game Over / Continua…)
+//             endTitle:   subtítulo · endNote: linha menor · endKicker: texto acima do título
 // =====================================================================
 
 const STORY_TITLE = "Caçados Pelo Fim";
@@ -599,7 +602,10 @@ const SCENES = {
       { speaker: "roberto", text: "Chat… a gente não vai desligar. Se alguém quer que a cidade inteira veja isso, a gente vai mostrar quem está por trás." },
     ],
     end: true,
-    endTitle: "Fim do Capítulo 1 — A verdade não se esconde",
+    endStyle: "continua",
+    endHeading: "Continua…",
+    endTitle: "em Caçados pelo Fim — Neo América",
+    endNote: "Fim do Capítulo 1 — A verdade não se esconde",
   },
 
   final_b: {
@@ -608,6 +614,9 @@ const SCENES = {
       { speaker: "roberto", text: "Gente… a gente vai encerrar por aqui. Fiquem em casa. Fiquem juntos." },
     ],
     end: true,
-    endTitle: "Fim do Capítulo 1 — Fora do ar",
+    endStyle: "gameover",
+    endHeading: "Game Over",
+    endTitle: "Fora do ar",
+    endNote: "A live foi encerrada antes de descobrirem de onde vinha o sinal.",
   },
 };
