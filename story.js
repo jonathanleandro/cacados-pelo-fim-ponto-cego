@@ -11,7 +11,7 @@
 //               if:      só aparece com a pista/marca: "x", "!x" (sem), "a|b" (qualquer), "a&b" (as duas)
 //               pos:     "top" para a caixa no alto da tela
 //               sfx:     efeito sonoro ao mostrar a fala (ex.: "siren" ou "static,glitch")
-//    music:   música a partir desta cena (continua nas seguintes até outra cena trocar; "none" = silêncio)
+//    music:   música a partir desta cena (continua nas seguintes; "none" = silêncio)
 //    next:    próxima cena (depois da última fala)
 //    choices: [{ label, to, set? }] — set: marcas de decisão que a escolha liga
 //    end:     true → tela de fim
@@ -66,7 +66,6 @@ const FLAGS = {
 const SCENES = {
   cena_1: {
     img: "cena_1",
-    music: "menu",
     lines: [
       { speaker: "", text: "Neo-América. Uma das últimas 3 cidades restantes erguida sobre o que sobrou da última guerra." },
       { speaker: "", text: "Ao fundo, a muralha corta o horizonte até onde a vista alcança. Em volta, anúncios holográficos pintam as avenidas com cores vibrantes." },
@@ -86,9 +85,8 @@ const SCENES = {
 
   cena_2: {
     img: "cena_2",
-    music: "rua",
     lines: [
-      { speaker: "", sfx: "live", text: "Após um sinal sonoro uma luz azul pulsa em sua frente. Em seguida, uma transmissão se inicia." },
+      { speaker: "", text: "Após um sinal sonoro uma luz azul pulsa em sua frente. Em seguida, uma transmissão se inicia." },
       { speaker: "roberto", text: "Boa tarde, Neo-América! Aqui é o Roberto, e vocês estão no Ponto Cego!" },
       { speaker: "roberto", text: "Hoje a pauta é a que vocês pediram a semana inteira: a muralha, os vazamentos do hacker e o que se espera do futuro." },
       { speaker: "chat", text: "@lia_neon: FINALMENTE\n@zero.b: cuidado com o que vcs falam aí kkkk\n@marcos77: cadê o Juan??" },
@@ -134,7 +132,6 @@ const SCENES = {
 
   escolha_a1_1: {
     img: "escolha_a1_1",
-    music: "misterio",
     lines: [
       { speaker: "", text: "O senhor move as peças de um tabuleiro holográfico.  Segundos se passas até que elas se movem em resposta a sua jogada. " },
     ],
@@ -210,7 +207,7 @@ const SCENES = {
     img: "escolha_a1_2x",
     lines: [
       { speaker: "velho", text: "Mas se o derrotamos como o governo disso, por qual motivo eles iriam retornar?" },
-      { speaker: "", sfx: "siren", text: "Uma sirene ressoa entre os prédios. Policias e bombeiros cortam as ruas em um zumbido." },
+      { speaker: "", text: "Uma sirene ressoa entre os prédios. Policias e bombeiros cortam as ruas em um zumbido." },
       { speaker: "", text: "A dupla agradece ao velho e seguem em frente." },
     ],
     next: "cena_6",
@@ -248,7 +245,7 @@ const SCENES = {
   escolha_a2_1_b_b_b: {
     img: "escolha_a2_2",
     lines: [
-      { speaker: "", sfx: "bark", text: "O cachorro solta um latido curto e dispara pela trilha, sem olhar para trás." },
+      { speaker: "", text: "O cachorro solta um latido curto e dispara pela trilha, sem olhar para trás." },
       { speaker: "roberto", text: "Bom chat, não foi dessa vez que conseguimos entrevistar um cachorro." },
       { speaker: "roberto", text: "Ainda está na lista de seres a entrevistar, com os aliens ocupando o topo" },
     ],
@@ -265,7 +262,6 @@ const SCENES = {
 
   cena_6: {
     img: "cena_5",
-    music: "rua",
     lines: [
       { speaker: "roberto", text: "É isso ai, chat, ninguém pode dizer que essa live tá parada!" },
     ],
@@ -282,7 +278,6 @@ const SCENES = {
 
   cena_8: {
     img: "cena_8",
-    music: "misterio",
     lines: [
       { speaker: "", text: "A cidade fica mais cheia à medida que a noite avança. Barracas iluminadas por néon se espalham pelas ruas." },
       { speaker: "vendedor", text: "Bateria de pulseira, três por dez! Três por dez!" },
@@ -464,7 +459,7 @@ const SCENES = {
   escolha_c2: {
     img: "escolha_c2x",
     lines: [
-      { speaker: "redeneo", sfx: "news", text: "Boa noite, cidadãos de Neo-América. Aqui é Vanessa Vasques com as notícias." },
+      { speaker: "redeneo", text: "Boa noite, cidadãos de Neo-América. Aqui é Vanessa Vasques com as notícias." },
       { speaker: "", text: "Primeira notícia: o Prefeito reafirma que os chamados “vazamentos” são falsificações produzidas por um hacker criminoso interessado em espalhar o pânico." },
       { speaker: "", text: "Compartilhar esse material é crime contra a ordem pública. Denúncias anônimas pelo canal oficial podem gerar recompensa caso leve a captura do suspeito.\n" },
       { speaker: "passageiro", text: "É mais fácil capturar um alien." },
@@ -487,7 +482,7 @@ const SCENES = {
       { speaker: "juan", text: "A imagem dela está atrasada." },
       { speaker: "roberto", text: "Atrasada?" },
       { speaker: "juan", clue: "transmissao", text: "Meio segundo. Tem alguma coisa entrando por baixo da transmissão. Como se alguém estivesse esperando a hora certa." },
-      { speaker: "", sfx: "glitch", text: "Por um instante, a apresentadora congela. A tela pisca em vermelho e volta ao normal." },
+      { speaker: "", text: "Por um instante, a apresentadora congela. A tela pisca em vermelho e volta ao normal." },
     ],
     next: "cena_14",
   },
@@ -522,9 +517,8 @@ const SCENES = {
 
   cena_16: {
     img: "cena_13",
-    music: "tensao",
     lines: [
-      { speaker: "", sfx: "brake,flicker", text: "O metrô freia de repente. As luzes do vagão piscam três vezes." },
+      { speaker: "", text: "O metrô freia de repente. As luzes do vagão piscam três vezes." },
       { speaker: "roberto", text: "O que foi isso?" },
       { speaker: "juan", text: "Todas as câmeras da linha piscaram juntas. Ao mesmo tempo." },
     ],
@@ -546,7 +540,7 @@ const SCENES = {
     img: "cena_18",
     lines: [
       { speaker: "", text: "Roberto abre a boca para perguntar o quê, mas então percebe. Por um instante, a cidade está calada." },
-      { speaker: "", sfx: "flicker,static", text: "As luzes dos prédios piscam. Telas desligam e voltam a brilhar." },
+      { speaker: "", text: "As luzes dos prédios piscam. Telas desligam e voltam a brilhar." },
       { speaker: "juan", text: "Não é uma falha. Alguém tomou todas as telas da cidade ao mesmo tempo." },
       { speaker: "roberto", if: "base_militar", text: "..." },
     ],
@@ -556,8 +550,8 @@ const SCENES = {
   cena_19: {
     img: "cena_19",
     lines: [
-      { speaker: "", sfx: "vibrate", text: "Pulseiras holográficas vibram em sincronia no pulso de cada pessoa na rua." },
-      { speaker: "", sfx: "glitch", text: "A transmissão do Ponto Cego falha por alguns segundos antes de a imagem estabilizar." },
+      { speaker: "", text: "Pulseiras holográficas vibram em sincronia no pulso de cada pessoa na rua." },
+      { speaker: "", text: "A transmissão do Ponto Cego falha por alguns segundos antes de a imagem estabilizar." },
       { speaker: "chat", text: "@marcos77: minha pulseira tá vibrando sozinha\n@zero.b: a minha tbm\n@lia_neon: o que tá acontecendo???" },
     ],
     next: "cena_20",
@@ -566,7 +560,7 @@ const SCENES = {
   cena_20: {
     img: "cena_20",
     lines: [
-      { speaker: "", sfx: "static", text: "Uma mensagem toma conta da cidade inteira. Em volta, as pessoas param no meio da rua." },
+      { speaker: "", text: "Uma mensagem toma conta da cidade inteira. Em volta, as pessoas param no meio da rua." },
     ],
     next: "cena_21",
   },
@@ -574,7 +568,7 @@ const SCENES = {
   cena_21: {
     img: "cena_21",
     lines: [
-      { speaker: "", sfx: "heart", text: "Roberto sente o estômago gelar. Em volta deles, ninguém se move, respira ou cochicha." },
+      { speaker: "", text: "Roberto sente o estômago gelar. Em volta deles, ninguém se move, respira ou cochicha." },
       { speaker: "", text: "Então, a mensagem muda." },
     ],
     next: "cena_22",
@@ -583,7 +577,7 @@ const SCENES = {
   cena_22: {
     img: "cena_22",
     lines: [
-      { speaker: "", sfx: "crowd", text: "Uma mulher deixa as compras caírem no chão. Um homem começa a rir. Outro cai de joelhos." },
+      { speaker: "", text: "Uma mulher deixa as compras caírem no chão. Um homem começa a rir. Outro cai de joelhos." },
       { speaker: "", text: "Alguém começa a chorar." },
     ],
     next: "cena_23",
@@ -613,7 +607,7 @@ const SCENES = {
     endStyle: "continua",
     endHeading: "Continua…",
     endTitle: "em Caçados pelo Fim — Neo América",
-    endNote: "Fim do Capítulo 1 — A verdade não se esconde",
+    endNote: "A verdade não se esconde!",
   },
 
   final_b: {
@@ -625,6 +619,6 @@ const SCENES = {
     endStyle: "gameover",
     endHeading: "Game Over",
     endTitle: "Fora do ar",
-    endNote: "A live foi encerrada antes de descobrirem a verdade",
+    endNote: "A live foi encerrada antes de descobrirem a verdade.",
   },
 };
