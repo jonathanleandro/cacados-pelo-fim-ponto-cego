@@ -7,7 +7,7 @@
 // =====================================================================
 
 (() => {
-  const DRAFT_KEY = "ponto-cego-editor-draft";
+  const DRAFT_KEY = "ponto-cego-editor-draft"; // um rascunho por jogo
   const TOKEN_KEY = "ponto-cego-github-token";
   const BRANCH = "main";
   const REPO = (() => {
@@ -15,6 +15,7 @@
     const repo = location.pathname.split("/")[1];
     return owner && repo ? `${owner}/${repo}` : "jonathanleandro/cacados-pelo-fim-ponto-cego";
   })();
+  const GAME = REPO.split("/")[1]; // identifica o jogo no rascunho
 
   // ---------------------------------------------------------------
   //  Utilidades
@@ -90,7 +91,7 @@
   let saveTimer = null, baseSig = null, dirty = false, publishedAt = 0, baseData = null;
   function saveDraft() {
     try {
-      localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...snapshot(), savedAt: Date.now(), base: baseSig, baseData, dirty, publishedAt }));
+      localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...snapshot(), game: GAME, savedAt: Date.now(), base: baseSig, baseData, dirty, publishedAt }));
     } catch (e) { setStatus("Não foi possível salvar o rascunho: " + e.message, "err"); }
   }
   // Chame depois de qualquer alteração. rebuild = redesenhar o painel.
@@ -976,6 +977,13 @@
   baseSig = publishedSig; baseData = published;
   let draft = (() => { try { return JSON.parse(localStorage.getItem(DRAFT_KEY)); } catch { return null; } })();
   let draftNote = "";
+  if (draft?.scenes) {
+    // Rascunho de outro jogo (os dois sites dividem o mesmo armazenamento do navegador)?
+    const foreignChars = Object.keys(draft.characters || {}).filter(k => !CHARACTERS[k]).length;
+    const foreignScenes = Object.keys(draft.scenes || {}).filter(k => !SCENES[k]).length;
+    const otherGame = draft.game ? draft.game !== GAME : (draft.meta?.subtitle && draft.meta.subtitle !== STORY.subtitle) || (foreignChars >= 3 && foreignScenes >= 5);
+    if (otherGame) { draft = null; }
+  }
   if (draft?.scenes) {
     const mine = { meta: draft.meta, characters: draft.characters, clues: draft.clues, flags: draft.flags || {}, scenes: draft.scenes };
     const recentPublish = !draft.dirty && draft.publishedAt && Date.now() - draft.publishedAt < 10 * 60 * 1000;
