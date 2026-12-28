@@ -470,8 +470,6 @@ const SCENES = {
       { speaker: "passageiro", text: "É mais fácil capturar um alien." },
       { speaker: "redeneo", text: "O julgamento do conselheiro da cidade Yan Dias Ferreira por conspiração governamental foi adiado para a próxima semana." },
       { speaker: "redeneo", text: "Segundo as informações, Ferreira repassava documentos sigilosos a grupos criminosos e é apontado como uma das fontes dos falsos vazamentos.\n" },
-      { speaker: "", clue: "alexia", text: "A filha do conselheiro, Alexia Dias Ferreira, de vinte e quatro anos, continua desaparecida." },
-      { speaker: "redeneo", text: "Qualquer informação sobre o paradeiro dela deve ser enviada aos canais oficiais." },
       { speaker: "passageira", text: "Primeiro pessoas desaparecem, agora um dos fundadores da cidade é preso. O que está acontecendo nesta cidade?" },
       { speaker: "passageiro", text: "Tão dizendo nas redes que vai haver um pronunciamento sobre os eventos." },
       { speaker: "redeneo", text: "Próxima notícia: o Programa de Realocação Voluntária ultrapassou dez mil participantes este ano. Famílias inteiras já foram transferidas para novas áreas habitacionais." },
