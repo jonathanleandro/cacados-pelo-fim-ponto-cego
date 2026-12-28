@@ -53,7 +53,6 @@ const CLUES = {
   desaparecidos: { name: "Gente que some", text: "A vendedora de frutas: todo dia alguém desaparece do trabalho. A vizinha dela sumiu e a casa foi esvaziada no mesmo dia." },
   base_militar: { name: "Escoltas para a base militar", text: "O vendedor de legumes: um amigo policial escolta pessoas para a base militar, sem explicação dos superiores." },
   professor: { name: "O professor que sumiu", text: "O estudante: o professor dizia que antes da muralha dava pra ver o mar. Na semana seguinte, não voltou para a escola." },
-  alexia: { name: "Alexia Dias Ferreira", text: "A filha do conselheiro preso por vazar documentos está desaparecida." },
   realocacao: { name: "Realocação para lugar nenhum", text: "Dez mil pessoas foram \"realocadas\" para novas áreas, mas não existe bairro novo no mapa há três anos." },
   transmissao: { name: "Sinal infiltrado", text: "A imagem do boletim oficial estava meio segundo atrasada: alguém entrou por baixo da transmissão." },
 };
