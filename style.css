@@ -218,7 +218,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .clue-list li.missing { color: var(--muted); border-left-color: rgba(255,255,255,.15); font-style: italic; }
 #title .logo {
   display: block; margin: 0 auto 28px; pointer-events: none;
-  width: min(80vw, 60vh * 1.27, 640px); height: auto;
+  width: min(80vw, 48vh * 1.27, 600px); height: auto;
 }
 .screen .btn { position: relative; z-index: 1; }
 #title .btn { margin-top: 0; }
@@ -435,3 +435,21 @@ body.box-transparente .choice { background: rgba(10,11,12,.6); }
   margin-top: 14px; padding: 10px 12px; border-radius: 6px; font-size: 13px; line-height: 1.45;
   background: rgba(240,161,43,.1); border: 1px solid rgba(240,161,43,.3); color: var(--fg);
 }
+
+/* ---------- "Explore também": links para os dois jogos ---------- */
+.explore { margin-top: 22px; }
+.explore-label { display: block; color: var(--muted); font-size: 12px; letter-spacing: .18em; text-transform: uppercase; margin-bottom: 8px; }
+.explore-links { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
+.explore-links a {
+  display: grid; gap: 1px; min-width: 150px; padding: 9px 16px; border-radius: 6px; text-decoration: none; color: var(--fg);
+  border: 1px solid rgba(255,255,255,.22); background: rgba(10,11,12,.55); transition: border-color .2s, background .2s;
+}
+.explore-links a span { font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+.explore-links a strong { font-family: "Bebas Neue", Impact, sans-serif; font-weight: 400; font-size: 22px; letter-spacing: .08em; }
+.explore-links a em { font-style: normal; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--gold); }
+.explore-links a:hover, .explore-links a:focus-visible { border-color: var(--gold); background: rgba(240,161,43,.12); outline: none; }
+.explore-links a[aria-current] { border-color: rgba(240,161,43,.45); }
+
+/* Tela inicial rola se a tela for baixa demais para logo, botões e links */
+#title { overflow-y: auto; }
+#title > div { margin: auto 0; }
